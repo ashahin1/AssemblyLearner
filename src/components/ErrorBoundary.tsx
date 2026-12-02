@@ -40,9 +40,15 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       let lang: AppLanguage = 'en';
+      let isLight = false;
       try {
-        if (typeof localStorage !== 'undefined' && localStorage.getItem('coe224_language') === 'ar') {
-          lang = 'ar';
+        if (typeof localStorage !== 'undefined') {
+          if (localStorage.getItem('coe224_language') === 'ar') {
+            lang = 'ar';
+          }
+          if (localStorage.getItem('coe224_theme') === 'light') {
+            isLight = true;
+          }
         }
       } catch {}
       const isAr = lang === 'ar';
@@ -53,8 +59,8 @@ export class ErrorBoundary extends Component<Props, State> {
           dir={isAr ? 'rtl' : 'ltr'}
           style={{
             minHeight: '100vh',
-            backgroundColor: '#020617',
-            color: '#f8fafc',
+            backgroundColor: isLight ? '#f1f5f9' : '#020617',
+            color: isLight ? '#0f172a' : '#f8fafc',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -67,31 +73,40 @@ export class ErrorBoundary extends Component<Props, State> {
             style={{
               maxWidth: '560px',
               width: '100%',
-              backgroundColor: '#0f172a',
-              border: '1px solid #dc2626',
+              backgroundColor: isLight ? '#ffffff' : '#0f172a',
+              border: isLight ? '1px solid #e11d48' : '1px solid #dc2626',
               borderRadius: '12px',
               padding: '24px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+              boxShadow: isLight
+                ? '0 20px 25px -5px rgba(15, 23, 42, 0.12)'
+                : '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
             }}
           >
-            <h2 style={{ fontSize: '18px', fontWeight: 'bold', color: '#f87171', marginBottom: '8px' }}>
+            <h2
+              style={{
+                fontSize: '18px',
+                fontWeight: 'bold',
+                color: isLight ? '#be123c' : '#f87171',
+                marginBottom: '8px',
+              }}
+            >
               {eb.heading}
             </h2>
-            <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '16px' }}>
+            <p style={{ color: isLight ? '#475569' : '#94a3b8', fontSize: '14px', marginBottom: '16px' }}>
               {eb.message}
             </p>
             <pre
               dir="ltr"
               style={{
-                backgroundColor: '#020617',
-                color: '#fca5a5',
+                backgroundColor: isLight ? '#fff1f2' : '#020617',
+                color: isLight ? '#9f1239' : '#fca5a5',
                 padding: '12px',
                 borderRadius: '8px',
                 fontSize: '12px',
                 overflowX: 'auto',
                 textAlign: 'left',
                 marginBottom: '20px',
-                border: '1px solid #1e293b',
+                border: isLight ? '1px solid #fecdd3' : '1px solid #1e293b',
               }}
             >
               {this.state.error?.message || eb.unknownError}
@@ -115,8 +130,8 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 onClick={this.handleResetStorage}
                 style={{
-                  backgroundColor: '#334155',
-                  color: '#e2e8f0',
+                  backgroundColor: isLight ? '#e2e8f0' : '#334155',
+                  color: isLight ? '#1e293b' : '#e2e8f0',
                   border: 'none',
                   borderRadius: '6px',
                   padding: '8px 16px',

@@ -59,6 +59,27 @@ export function translate(
 }
 
 /**
+ * Converts Unicode LRI/PDI isolates (\u2066...\u2069) into explicit HTML `<bdi dir="ltr">` elements
+ * so Chromium guarantees signed numbers (`-5`, `+5`), intervals, and formulas stay strictly LTR inside RTL prose.
+ */
+export function renderBidiText(text: string, keyPrefix = 'b'): React.ReactNode {
+  if (!text.includes('\u2066')) return text;
+  const parts = text.split(/(\u2066[^\u2069]*\u2069)/g);
+  return parts
+    .filter((p) => p.length > 0)
+    .map((part, idx) => {
+      if (part.startsWith('\u2066') && part.endsWith('\u2069')) {
+        return React.createElement(
+          'bdi',
+          { key: `${keyPrefix}-${idx}`, dir: 'ltr' },
+          part.slice(1, -1)
+        );
+      }
+      return part;
+    });
+}
+
+/**
  * React-node translation helper that isolates every `{param}` inside `<bdi dir="ltr">`
  * with monospace numerals so registers, numbers, and syntax tokens remain readable in RTL prose.
  */
@@ -69,19 +90,24 @@ export function tNodes(
 ): React.ReactNode {
   const dict = getDictionary(lang);
   const template = resolvePath(dict, key);
-  if (!params) return template;
+  if (!params) return renderBidiText(template);
 
   const segments = template.split(/(\{[a-zA-Z0-9_]+\})/g);
   return segments.map((seg, idx) => {
     const match = seg.match(/^\{([a-zA-Z0-9_]+)\}$/);
     if (match && match[1] in params) {
+      const valueStr = String(params[match[1]]);
+      // Keep translated Arabic prose in native RTL flow and proportional UI typography
+      if (/[\u0600-\u06FF]/.test(valueStr)) {
+        return valueStr;
+      }
       return React.createElement(
         'bdi',
         { key: idx, dir: 'ltr', className: 'font-mono' },
-        String(params[match[1]])
+        valueStr
       );
     }
-    return seg;
+    return renderBidiText(seg, `s-${idx}`);
   });
 }
 

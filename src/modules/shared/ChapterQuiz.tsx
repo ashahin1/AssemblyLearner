@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { HelpCircle, CheckCircle2, XCircle, RefreshCw, BookMarked } from 'lucide-react';
-import { useI18n } from '../../i18n';
+import { renderBidiText, useI18n } from '../../i18n';
 
 export interface QuizQuestion {
   id: string;
@@ -110,7 +110,7 @@ export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) 
                   {t('quizUi.questionBadge', { num: qIndex + 1 })}
                 </span>
                 <p className="text-sm font-medium text-slate-200 flex-1">
-                  {qText}
+                  {renderBidiText(qText)}
                 </p>
               </div>
 
@@ -146,7 +146,7 @@ export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) 
                       onClick={() => handleSelect(q.id, optIdx)}
                       className={`text-start p-3 rounded-lg border text-xs sm:text-sm ${isRtl ? 'font-sans' : 'font-mono'} flex items-center justify-between gap-3 transition-all ${btnStyle}`}
                     >
-                      <span className="flex-1 leading-snug">{option}</span>
+                      <span className="flex-1 leading-snug">{renderBidiText(option)}</span>
                       {icon}
                     </button>
                   );
@@ -165,7 +165,7 @@ export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) 
                     <span className="font-semibold me-1.5">
                       {isCorrect ? t('quizUi.correctLabel') : t('quizUi.incorrectLabel')}
                     </span>
-                    {explanation}
+                    {renderBidiText(explanation)}
                   </div>
                 </div>
               )}

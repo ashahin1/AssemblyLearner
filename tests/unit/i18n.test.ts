@@ -2,7 +2,7 @@
 
 import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';
-import { dictionaries, translate, tNodes, resolveDiagnosticText } from '../../src/i18n/translate';
+import { dictionaries, translate, tNodes, renderBidiText, resolveDiagnosticText } from '../../src/i18n/translate';
 import { INSTRUCTION_TOOLTIPS } from '../../src/editor/tooltips';
 import { CODE_EXAMPLES } from '../../src/examples';
 import { applyLanguageToDocument, useUIStore } from '../../src/store/uiStore';
@@ -110,6 +110,26 @@ describe('i18n Stage A: Dictionaries, BiDi Isolation & UI Store', () => {
     expect(bdiNodes[0].props.children).toBe('2');
     expect(bdiNodes[1].props.dir).toBe('ltr');
     expect(bdiNodes[1].props.children).toBe('10');
+
+    const headingNodes = tNodes('ar', 'modulesIndex.chapterHeading', {
+      ch: 2,
+      title: dictionaries.ar.modulesIndex.chapters.c2Title,
+    });
+    const headingBdiNodes = (headingNodes as React.ReactNode[]).filter(
+      (n): n is React.ReactElement => React.isValidElement(n) && n.type === 'bdi'
+    );
+    expect(headingBdiNodes).toHaveLength(1);
+    expect(headingBdiNodes[0].props.children).toBe('2');
+    expect(headingNodes).toContain(dictionaries.ar.modulesIndex.chapters.c2Title);
+
+    const quizNodes = renderBidiText(dictionaries.ar.quizzes['ch1-q2'].question);
+    expect(Array.isArray(quizNodes)).toBe(true);
+    const quizBdi = (quizNodes as React.ReactNode[]).filter(
+      (n): n is React.ReactElement => React.isValidElement(n) && n.type === 'bdi'
+    );
+    expect(quizBdi).toHaveLength(1);
+    expect(quizBdi[0].props.dir).toBe('ltr');
+    expect(quizBdi[0].props.children).toBe('-5');
   });
 
   it('updates documentElement lang, dir, and title via applyLanguageToDocument', () => {

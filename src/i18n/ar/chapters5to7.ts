@@ -92,7 +92,7 @@ export const arChapters5to7: typeof enChapters5to7 = {
     w3Title: 'آلة الحالات المحدودة (FSM) لتحليل العدد الصحيح المؤشّر',
     presets: 'أمثلة سريعة:',
     fsmInputLabel: 'السلسلة النصية للفحص:',
-    fsmPlaceholder: 'مثال: -425, +12, 100...',
+    fsmPlaceholder: 'مثال: \u2066-425, +12, 100...\u2069',
     stateATitle: 'الحالة A (البداية)',
     stateADesc: "حالة البداية: تتوقع إشارة '+' أو '-' (إلى الحالة B) أو رقماً (إلى الحالة C).",
     stateBTitle: 'الحالة B (تمت رؤية الإشارة)',

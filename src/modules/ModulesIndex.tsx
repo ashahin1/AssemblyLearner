@@ -103,7 +103,7 @@ export const ModulesIndex: React.FC = () => {
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-slate-100 group-hover:text-sky-300 transition line-clamp-1">
+                <h2 className="text-base font-bold text-slate-100 group-hover:text-sky-300 transition line-clamp-2 leading-snug">
                   {tNodes('modulesIndex.chapterHeading', { ch, title })}
                 </h2>
                 <p className="text-xs text-slate-400 mt-1.5 leading-relaxed line-clamp-3">

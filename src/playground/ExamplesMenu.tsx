@@ -3,7 +3,7 @@
 import React from 'react';
 import { CODE_EXAMPLES } from '../examples';
 import { CodeExample } from '../engine/types';
-import { useI18n } from '../i18n';
+import { renderBidiText, useI18n } from '../i18n';
 import { X, BookMarked, Bug } from 'lucide-react';
 
 interface ExamplesMenuProps {
@@ -95,10 +95,10 @@ export const ExamplesMenu: React.FC<ExamplesMenuProps> = ({ isOpen, onClose, onS
                             ? 'text-amber-300 group-hover:text-amber-200'
                             : 'text-slate-200 group-hover:text-sky-300'
                         }`}>
-                          {meta ? meta.title : ex.title}
+                          {renderBidiText(meta ? meta.title : ex.title)}
                         </div>
                         <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
-                          {meta ? meta.description : ex.description}
+                          {renderBidiText(meta ? meta.description : ex.description)}
                         </p>
                       </div>
                     );

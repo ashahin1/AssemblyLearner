@@ -240,7 +240,7 @@ END main
           >
             <span className="text-[10px] text-sky-400 font-bold block mb-1">{t('chapters.ch1.s1Title')}</span>
             <span dir="ltr" className="font-mono text-sm font-bold text-white block">{pos8Bit}</span>
-            <span className="text-[10px] text-slate-400 block mt-1">{tNodes('chapters.ch1.decimalPos', { val: twosCompInput })}</span>
+            <span className="text-[10px] text-slate-400 block mt-1">{tNodes('chapters.ch1.decimalPos', { val: `+${twosCompInput}` })}</span>
           </div>
 
           {/* Step 2 */}
@@ -277,7 +277,7 @@ END main
             <span className="text-[10px] text-emerald-400 font-bold block mb-1">{t('chapters.ch1.s4Title')}</span>
             <span dir="ltr" className="font-mono text-sm font-bold text-emerald-300 block">{neg8Bit}</span>
             <span className="text-[10px] text-slate-400 block mt-1">
-              {tNodes('chapters.ch1.decimalNeg', { val: twosCompInput, hex: `${negVal.toString(16).toUpperCase()}h` })}
+              {tNodes('chapters.ch1.decimalNeg', { val: `-${twosCompInput}`, hex: `${negVal.toString(16).toUpperCase()}h` })}
             </span>
           </div>
         </div>

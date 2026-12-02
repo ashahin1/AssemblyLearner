@@ -4,6 +4,7 @@
 import { CPU } from '../cpu';
 import { MemoryManager } from '../memory';
 import { Operand } from '../types';
+import { LocalizableError } from '../errors';
 
 export class DataTransferInstructions {
   static mov(dest: Operand, src: Operand, cpu: CPU, memory: MemoryManager): void {
@@ -43,7 +44,9 @@ export class DataTransferInstructions {
   static lea(dest: Operand, src: Operand, cpu: CPU, memory: MemoryManager): void {
     // Load Effective Address
     if (src.kind !== 'memory') {
-      throw new Error("LEA requires a memory operand as source");
+      throw new LocalizableError('LEA requires a memory operand as source', {
+        messageKey: 'engine.errors.leaSourceNotMemory',
+      });
     }
     const effAddr = this.getEffectiveAddress(src, cpu);
     this.setOperandValue(dest, effAddr, cpu, memory);
@@ -79,7 +82,10 @@ export class DataTransferInstructions {
       if (size === 2) return memory.readWord(addr);
       return memory.readDword(addr);
     }
-    throw new Error(`Unsupported operand kind for read: ${op.kind}`);
+    throw new LocalizableError(`Unsupported operand kind for read: ${op.kind}`, {
+      messageKey: 'engine.errors.unsupportedReadKind',
+      messageParams: { kind: op.kind },
+    });
   }
 
   static setOperandValue(op: Operand, value: number, cpu: CPU, memory: MemoryManager): void {
@@ -96,6 +102,9 @@ export class DataTransferInstructions {
       else memory.writeDword(addr, val);
       return;
     }
-    throw new Error(`Cannot write to operand kind: ${op.kind}`);
+    throw new LocalizableError(`Cannot write to operand kind: ${op.kind}`, {
+      messageKey: 'engine.errors.unsupportedWriteKind',
+      messageParams: { kind: op.kind },
+    });
   }
 }

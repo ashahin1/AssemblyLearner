@@ -5,6 +5,7 @@ import { OpenInPlayground } from '../shared/OpenInPlayground';
 import { ArrowLeft, Repeat, ArrowRight, Divide, Binary, Calculator } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChapterQuiz, QuizQuestion } from '../shared/ChapterQuiz';
+import { useI18n } from '../../i18n';
 
 const ch7Questions: QuizQuestion[] = [
   {
@@ -58,6 +59,7 @@ const ch7Questions: QuizQuestion[] = [
 ];
 
 export const Ch7Page: React.FC = () => {
+  const { t, tNodes } = useI18n();
   const [val, setVal] = useState<number>(0b10010110); // 96h = 150
   const [shiftOp, setShiftOp] = useState<'shl' | 'shr' | 'sar' | 'rol' | 'ror'>('shl');
   const [count, setCount] = useState<number>(1);
@@ -180,14 +182,14 @@ END main
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <Link to="/chapters" className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline mb-2">
-            <ArrowLeft size={13} />
-            <span>Back to All Chapters</span>
+            <ArrowLeft size={13} className="rtl:rotate-180" />
+            <span>{t('chapters.backToChapters')}</span>
           </Link>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>Chapter 7: Shifts, Rotations & Integer Arithmetic</span>
+            <span>{t('chapters.ch7.title')}</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            COE224 • Bitwise SHL, SHR, ROL, ROR with Carry Flag, and 32-bit MUL / DIV Register Pairs
+            {t('chapters.ch7.subtitle')}
           </p>
         </div>
         <OpenInPlayground code={sampleCode} />
@@ -198,9 +200,9 @@ END main
         <div className="flex items-center justify-between border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
             <Repeat size={18} />
-            <span>Interactive Shift & Rotate Barrel</span>
+            <span>{t('chapters.ch7.w1Title')}</span>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div dir="ltr" className="flex items-center gap-2 text-xs">
             {(['shl', 'shr', 'sar', 'rol', 'ror'] as const).map((op) => (
               <button
                 key={op}
@@ -218,36 +220,40 @@ END main
         </div>
 
         {/* Input byte & shift count */}
-        <div className="flex items-center justify-center gap-6 text-xs font-mono py-2">
+        <div className="flex items-center justify-center gap-6 text-xs py-2">
           <div className="flex items-center gap-2">
-            <span className="text-slate-400 font-sans">Input Value (AL):</span>
+            <span className="text-slate-400 font-sans">{t('chapters.ch7.inputAl')}</span>
             <input
+              dir="ltr"
               type="number"
               min="0"
               max="255"
               value={val}
               onChange={(e) => setVal(Math.min(255, Math.max(0, parseInt(e.target.value) || 0)))}
-              className="w-16 px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-sky-300 font-bold text-center"
+              className="w-16 px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-sky-300 font-mono font-bold text-center"
             />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-slate-400 font-sans">Shift Count:</span>
+            <span className="text-slate-400 font-sans">{t('chapters.ch7.shiftCount')}</span>
             <input
+              dir="ltr"
               type="number"
               min="1"
               max="7"
               value={count}
               onChange={(e) => setCount(Math.min(7, Math.max(1, parseInt(e.target.value) || 1)))}
-              className="w-12 px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-teal-300 font-bold text-center"
+              className="w-12 px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-teal-300 font-mono font-bold text-center"
             />
           </div>
         </div>
 
-        {/* Bit Visualizer Before vs After */}
-        <div className="space-y-4 p-4 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs">
+        {/* Bit Visualizer Before vs After (Strictly LTR for Bit 7 -> Bit 0 orientation) */}
+        <div className="space-y-4 p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs">
           <div>
-            <span className="text-slate-500 font-sans block mb-1 text-[11px]">Before ({shiftOp.toUpperCase()} AL, {count}):</span>
-            <div className="flex justify-center items-center gap-2">
+            <span className="text-slate-500 font-sans block mb-1 text-[11px]">
+              {tNodes('chapters.ch7.beforeLabel', { op: shiftOp.toUpperCase(), count })}
+            </span>
+            <div dir="ltr" className="flex justify-center items-center gap-2 font-mono">
               {bits8.map((b, idx) => (
                 <div key={idx} className="w-9 h-11 rounded bg-slate-900 border border-slate-700 flex items-center justify-center text-sm font-bold text-slate-300">
                   {b}
@@ -257,16 +263,16 @@ END main
           </div>
 
           <div className="flex items-center justify-center gap-2 text-sky-400 font-sans text-xs">
-            <ArrowRight size={16} />
-            <span>Executing {shiftOp.toUpperCase()} {count} time(s)</span>
+            <ArrowRight size={16} className="rtl:rotate-180" />
+            <span>{tNodes('chapters.ch7.executingLabel', { op: shiftOp.toUpperCase(), count })}</span>
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1 text-[11px] font-sans">
-              <span className="text-slate-500">Result in AL:</span>
-              <span className="text-amber-400 font-mono font-bold">Carry Flag (CF): {cf}</span>
+              <span className="text-slate-500">{t('chapters.ch7.resultAl')}</span>
+              <span className="text-amber-400 font-bold">{tNodes('chapters.ch7.cfLabel', { cf })}</span>
             </div>
-            <div className="flex justify-center items-center gap-2">
+            <div dir="ltr" className="flex justify-center items-center gap-2 font-mono">
               {resBits8.map((b, idx) => (
                 <div key={idx} className="w-9 h-11 rounded bg-sky-950/40 border border-sky-500/50 flex items-center justify-center text-sm font-bold text-sky-300">
                   {b}
@@ -281,7 +287,8 @@ END main
 
           {shiftOp === 'sar' && (
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 font-sans leading-relaxed">
-              💡 <strong>SAR (Shift Arithmetic Right):</strong> Duplicates the original sign bit (Bit 7 = <span className="font-mono text-amber-300 font-bold">{(val & 0x80) ? '1 (Negative)' : '0 (Positive)'}</span>) into the high-order bits. This preserves signed negative integer values during division by powers of 2 (unlike SHR, which fills high bits with 0).
+              <strong>{t('chapters.ch7.sarTitle')}</strong>{' '}
+              {tNodes('chapters.ch7.sarBody', { signBit: (val & 0x80) ? t('chapters.ch7.sarNeg') : t('chapters.ch7.sarPos') })}
             </div>
           )}
         </div>
@@ -292,55 +299,57 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-teal-400 font-bold text-sm">
             <Calculator size={18} />
-            <span>32-bit Integer Arithmetic: Multiplication & Division</span>
+            <span>{t('chapters.ch7.w2Title')}</span>
           </div>
           <button
             onClick={() => setIsSignedMulDiv(!isSignedMulDiv)}
-            className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition border ${
+            className={`px-3 py-1 rounded-lg text-xs font-bold transition border ${
               isSignedMulDiv
                 ? 'bg-purple-500/20 border-purple-400 text-purple-300'
                 : 'bg-teal-500/20 border-teal-400 text-teal-300'
             }`}
           >
-            Mode: {isSignedMulDiv ? 'Signed (IMUL / CDQ + IDIV)' : 'Unsigned (MUL / DIV)'}
+            {isSignedMulDiv ? t('chapters.ch7.modeSigned') : t('chapters.ch7.modeUnsigned')}
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Multiplication Card */}
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 font-mono text-xs">
+          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 text-xs">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <span className="font-bold text-teal-400 font-sans text-sm flex items-center gap-1.5">
                 <Repeat size={16} />
-                <span>{isSignedMulDiv ? 'Signed (IMUL EBX)' : 'Unsigned (MUL EBX)'}</span>
+                <span>{isSignedMulDiv ? t('chapters.ch7.mulSignedTitle') : t('chapters.ch7.mulUnsignedTitle')}</span>
               </span>
               <span className="text-[10px] text-slate-500 font-sans">
-                {isSignedMulDiv ? 'Signed 64-bit Product' : 'Unsigned 64-bit Product'}
+                {isSignedMulDiv ? t('chapters.ch7.mulSignedSub') : t('chapters.ch7.mulUnsignedSub')}
               </span>
             </div>
 
             <div className="flex items-center justify-between text-slate-300">
-              <span className="font-sans">EAX (Multiplicand):</span>
+              <span className="font-sans">{t('chapters.ch7.multiplicand')}</span>
               <input
+                dir="ltr"
                 type="number"
                 value={mulA}
                 onChange={(e) => setMulA(parseInt(e.target.value) || 0)}
-                className="w-28 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-right text-sky-300 font-bold"
+                className="w-28 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-right text-sky-300 font-bold"
               />
             </div>
             <div className="flex items-center justify-between text-slate-300">
-              <span className="font-sans">EBX (Multiplier):</span>
+              <span className="font-sans">{t('chapters.ch7.multiplier')}</span>
               <input
+                dir="ltr"
                 type="number"
                 value={mulB}
                 onChange={(e) => setMulB(parseInt(e.target.value) || 0)}
-                className="w-28 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-right text-teal-300 font-bold"
+                className="w-28 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-right text-teal-300 font-bold"
               />
             </div>
 
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-1.5 pt-2">
-              <span className="text-[10px] text-slate-400 font-sans block">Result register pair (EDX:EAX):</span>
-              <div className="flex items-center justify-between text-xs font-bold text-amber-300">
+              <span className="text-[10px] text-slate-400 font-sans block">{t('chapters.ch7.mulPairLabel')}</span>
+              <div dir="ltr" className="flex items-center justify-between font-mono text-xs font-bold text-amber-300">
                 <span>EDX: {isSignedMulDiv ? `${mulHighSignedHex} (${mulHighSigned})` : mulHighUnsigned}</span>
                 <span>EAX: {isSignedMulDiv ? `${mulLowSignedHex} (${mulLowSigned})` : mulLowUnsigned}</span>
               </div>
@@ -348,50 +357,53 @@ END main
           </div>
 
           {/* Division Card */}
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 font-mono text-xs">
+          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 text-xs">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <span className="font-bold text-amber-400 font-sans text-sm flex items-center gap-1.5">
                 <Divide size={16} />
-                <span>{isSignedMulDiv ? 'Signed (CDQ + IDIV EBX)' : 'Unsigned (DIV EBX)'}</span>
+                <span>{isSignedMulDiv ? t('chapters.ch7.divSignedTitle') : t('chapters.ch7.divUnsignedTitle')}</span>
               </span>
               <span className="text-[10px] text-slate-500 font-sans">
-                {isSignedMulDiv ? 'CDQ Required' : 'EDX:EAX / EBX'}
+                {isSignedMulDiv ? t('chapters.ch7.divSignedSub') : t('chapters.ch7.divUnsignedSub')}
               </span>
             </div>
 
             <div className="flex items-center justify-between text-slate-300">
-              <span className="font-sans">Dividend (EAX):</span>
+              <span className="font-sans">{t('chapters.ch7.dividend')}</span>
               <input
+                dir="ltr"
                 type="number"
                 value={divNum}
                 onChange={(e) => setDivNum(parseInt(e.target.value) || 0)}
-                className="w-28 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-right text-sky-300 font-bold"
+                className="w-28 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-right text-sky-300 font-bold"
               />
             </div>
             <div className="flex items-center justify-between text-slate-300">
-              <span className="font-sans">Divisor (EBX):</span>
+              <span className="font-sans">{t('chapters.ch7.divisor')}</span>
               <input
+                dir="ltr"
                 type="number"
                 value={divDen}
                 onChange={(e) => setDivDen(parseInt(e.target.value) || 1)}
-                className="w-28 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-right text-teal-300 font-bold"
+                className="w-28 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-right text-teal-300 font-bold"
               />
             </div>
 
             {isSignedMulDiv && (
               <div className="p-2 rounded bg-purple-950/30 border border-purple-500/30 text-[11px] text-purple-200 font-sans">
-                ⚠️ <strong>CDQ Prerequisite:</strong> Sets EDX = <code className="font-mono font-bold text-amber-300">{cdqEdxHex}</code> ({cdqEdx}) by sign-extending EAX.
+                <strong>{t('chapters.ch7.cdqLabel')}</strong>{' '}
+                {tNodes('chapters.ch7.cdqBody', { hex: cdqEdxHex, dec: cdqEdx })}
               </div>
             )}
 
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-1.5 pt-2">
-              <span className="text-[10px] text-slate-400 font-sans block">Division Output Registers:</span>
+              <span className="text-[10px] text-slate-400 font-sans block">{t('chapters.ch7.divPairLabel')}</span>
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-emerald-400">
-                  Quotient (EAX): {isSignedMulDiv ? divQuotSigned : divQuotUnsigned}
+                  {tNodes('chapters.ch7.quotient', { val: isSignedMulDiv ? divQuotSigned : divQuotUnsigned })}
                 </span>
                 <span className="text-amber-400">
-                  Remainder (EDX): {isSignedMulDiv ? divRemSigned : divRemUnsigned}
+                  {tNodes('chapters.ch7.remainder', { val: isSignedMulDiv ? divRemSigned : divRemUnsigned })}
                 </span>
               </div>
             </div>
@@ -404,72 +416,75 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm">
             <Binary size={18} />
-            <span>16-Bit MS-DOS File Date Stamp Bitfield Extractor (DX Register)</span>
+            <span>{t('chapters.ch7.w3Title')}</span>
           </div>
-          <span className="text-xs text-slate-400">Kip Irvine Section 7.4 Bit String Extraction</span>
+          <span className="text-xs text-slate-400">{t('chapters.ch7.w3Sub')}</span>
         </div>
 
         {/* Date Inputs */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs">
           <div>
-            <label className="text-slate-400 block mb-1 font-sans">Year (1980–2107):</label>
+            <label className="text-slate-400 block mb-1 font-sans">{t('chapters.ch7.yearLabel')}</label>
             <input
+              dir="ltr"
               type="number"
               min="1980"
               max="2107"
               value={dosYear}
               onChange={(e) => setDosYear(Math.min(2107, Math.max(1980, parseInt(e.target.value) || 1980)))}
-              className="w-full px-3 py-1.5 rounded bg-slate-900 border border-purple-500/50 text-purple-300 font-bold"
+              className="w-full px-3 py-1.5 rounded bg-slate-900 border border-purple-500/50 font-mono text-purple-300 font-bold"
             />
             <span className="text-[10px] text-slate-500 font-sans mt-0.5 block">
-              Offset: {yearOffset} (Bits 15–9)
+              {tNodes('chapters.ch7.yearNote', { offset: yearOffset })}
             </span>
           </div>
 
           <div>
-            <label className="text-slate-400 block mb-1 font-sans">Month (1–12):</label>
+            <label className="text-slate-400 block mb-1 font-sans">{t('chapters.ch7.monthLabel')}</label>
             <input
+              dir="ltr"
               type="number"
               min="1"
               max="12"
               value={dosMonth}
               onChange={(e) => setDosMonth(Math.min(12, Math.max(1, parseInt(e.target.value) || 1)))}
-              className="w-full px-3 py-1.5 rounded bg-slate-900 border border-teal-500/50 text-teal-300 font-bold"
+              className="w-full px-3 py-1.5 rounded bg-slate-900 border border-teal-500/50 font-mono text-teal-300 font-bold"
             />
             <span className="text-[10px] text-slate-500 font-sans mt-0.5 block">
-              Value: {cleanMonth} (Bits 8–5)
+              {tNodes('chapters.ch7.monthNote', { val: cleanMonth })}
             </span>
           </div>
 
           <div>
-            <label className="text-slate-400 block mb-1 font-sans">Day (1–31):</label>
+            <label className="text-slate-400 block mb-1 font-sans">{t('chapters.ch7.dayLabel')}</label>
             <input
+              dir="ltr"
               type="number"
               min="1"
               max="31"
               value={dosDay}
               onChange={(e) => setDosDay(Math.min(31, Math.max(1, parseInt(e.target.value) || 1)))}
-              className="w-full px-3 py-1.5 rounded bg-slate-900 border border-sky-500/50 text-sky-300 font-bold"
+              className="w-full px-3 py-1.5 rounded bg-slate-900 border border-sky-500/50 font-mono text-sky-300 font-bold"
             />
             <span className="text-[10px] text-slate-500 font-sans mt-0.5 block">
-              Value: {cleanDay} (Bits 4–0)
+              {tNodes('chapters.ch7.dayNote', { val: cleanDay })}
             </span>
           </div>
         </div>
 
         {/* 16-Bit Packed Visual Strip */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 font-mono text-xs">
+        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs">
           <div className="flex items-center justify-between text-slate-400 font-sans">
-            <span>Packed DX Register: <strong className="text-amber-300 font-mono">{dxHex}</strong></span>
-            <span>Binary (16 bits)</span>
+            <span>{t('chapters.ch7.packedDxLabel')} <strong dir="ltr" className="text-amber-300 font-mono">{dxHex}</strong></span>
+            <span>{t('chapters.ch7.binary16Label')}</span>
           </div>
 
-          {/* Color-coded Bitfield */}
-          <div className="overflow-x-auto pb-1">
+          {/* Color-coded Bitfield (Strictly LTR: Bits 15..0 left to right) */}
+          <div dir="ltr" className="overflow-x-auto pb-1 font-mono">
             <div className="flex items-center gap-1 justify-center min-w-[500px]">
               {/* Year: Bits 15-9 */}
               <div className="flex flex-col items-center">
-                <span className="text-[10px] text-purple-400 font-bold mb-1">Year (Bits 15–9)</span>
+                <span className="text-[10px] text-purple-400 font-bold mb-1 font-sans">{t('chapters.ch7.stripYear')}</span>
                 <div className="flex gap-1 p-1 rounded bg-purple-950/40 border border-purple-500/40">
                   {yearBits.split('').map((b, i) => (
                     <span key={i} className="w-6 h-7 rounded bg-slate-900 flex items-center justify-center font-bold text-purple-300 text-xs">
@@ -481,7 +496,7 @@ END main
 
               {/* Month: Bits 8-5 */}
               <div className="flex flex-col items-center">
-                <span className="text-[10px] text-teal-400 font-bold mb-1">Month (8–5)</span>
+                <span className="text-[10px] text-teal-400 font-bold mb-1 font-sans">{t('chapters.ch7.stripMonth')}</span>
                 <div className="flex gap-1 p-1 rounded bg-teal-950/40 border border-teal-500/40">
                   {monthBits.split('').map((b, i) => (
                     <span key={i} className="w-6 h-7 rounded bg-slate-900 flex items-center justify-center font-bold text-teal-300 text-xs">
@@ -493,7 +508,7 @@ END main
 
               {/* Day: Bits 4-0 */}
               <div className="flex flex-col items-center">
-                <span className="text-[10px] text-sky-400 font-bold mb-1">Day (4–0)</span>
+                <span className="text-[10px] text-sky-400 font-bold mb-1 font-sans">{t('chapters.ch7.stripDay')}</span>
                 <div className="flex gap-1 p-1 rounded bg-sky-950/40 border border-sky-500/40">
                   {dayBits.split('').map((b, i) => (
                     <span key={i} className="w-6 h-7 rounded bg-slate-900 flex items-center justify-center font-bold text-sky-300 text-xs">
@@ -508,8 +523,8 @@ END main
           {/* Extraction Assembly Instructions */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
             <div className="p-3 rounded-lg bg-slate-900 border border-sky-500/30 space-y-1">
-              <span className="text-sky-400 font-bold block">1. Extract Day (Bits 4–0):</span>
-              <pre className="text-slate-300 text-[11px] leading-relaxed">
+              <span className="text-sky-400 font-bold block">{t('chapters.ch7.extDayTitle')}</span>
+              <pre dir="ltr" className="font-mono text-slate-300 text-[11px] leading-relaxed text-left">
 {`mov ax, dx
 and al, 00011111b
 ; AL = ${cleanDay}`}
@@ -517,8 +532,8 @@ and al, 00011111b
             </div>
 
             <div className="p-3 rounded-lg bg-slate-900 border border-teal-500/30 space-y-1">
-              <span className="text-teal-400 font-bold block">2. Extract Month (Bits 8–5):</span>
-              <pre className="text-slate-300 text-[11px] leading-relaxed">
+              <span className="text-teal-400 font-bold block">{t('chapters.ch7.extMonthTitle')}</span>
+              <pre dir="ltr" className="font-mono text-slate-300 text-[11px] leading-relaxed text-left">
 {`mov ax, dx
 shr ax, 5
 and al, 00001111b
@@ -527,8 +542,8 @@ and al, 00001111b
             </div>
 
             <div className="p-3 rounded-lg bg-slate-900 border border-purple-500/30 space-y-1">
-              <span className="text-purple-400 font-bold block">3. Extract Year (Bits 15–9):</span>
-              <pre className="text-slate-300 text-[11px] leading-relaxed">
+              <span className="text-purple-400 font-bold block">{t('chapters.ch7.extYearTitle')}</span>
+              <pre dir="ltr" className="font-mono text-slate-300 text-[11px] leading-relaxed text-left">
 {`mov ax, dx
 shr ax, 9
 add ax, 1980

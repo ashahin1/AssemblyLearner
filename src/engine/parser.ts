@@ -3,7 +3,7 @@
 import { Token, TokenType, DataType, SymbolEntry, ParsedInstruction, Operand, AssemblyError } from './types';
 import { MEMORY_LAYOUT, ALL_REGISTERS, INSTRUCTIONS } from './constants';
 import { ExpressionEvaluator } from './expressions';
-import { ErrorEngine } from './errors';
+import { ErrorEngine, LocalizableError } from './errors';
 
 export interface AssemblyResult {
   success: boolean;
@@ -111,7 +111,14 @@ export class Parser {
             sourceLine: idToken.line,
           });
         } catch (err: any) {
-          this.errors.push(ErrorEngine.create(idToken.line, `Error evaluating constant '${idToken.value}': ${err.message}`));
+          this.errors.push(
+            ErrorEngine.create(idToken.line, `Error evaluating constant '${idToken.value}': ${err.message}`, undefined, undefined, {
+              messageKey: 'engine.errors.evalConstant',
+              messageParams: { name: idToken.value, detail: err?.message ?? String(err) },
+              causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
+              causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
+            })
+          );
         }
         continue;
       }
@@ -121,7 +128,14 @@ export class Parser {
         try {
           this.parseDataDeclaration();
         } catch (err: any) {
-          this.errors.push(ErrorEngine.create(current.line, `Syntax error in .data: ${err.message}`));
+          this.errors.push(
+            ErrorEngine.create(current.line, `Syntax error in .data: ${err.message}`, undefined, undefined, {
+              messageKey: 'engine.errors.dataSyntax',
+              messageParams: { detail: err?.message ?? String(err) },
+              causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
+              causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
+            })
+          );
           this.consumeToEndOfLine();
         }
         continue;
@@ -135,7 +149,12 @@ export class Parser {
           this.advance(); // consume ':'
           const name = labelToken.value.toLowerCase();
           if (this.symbols.has(name)) {
-            this.errors.push(ErrorEngine.create(labelToken.line, `Duplicate label '${labelToken.value}'`));
+            this.errors.push(
+              ErrorEngine.create(labelToken.line, `Duplicate label '${labelToken.value}'`, undefined, undefined, {
+                messageKey: 'engine.errors.duplicateLabel',
+                messageParams: { label: labelToken.value },
+              })
+            );
           } else {
             this.symbols.set(name, {
               name: labelToken.value,
@@ -299,7 +318,14 @@ export class Parser {
             [...INSTRUCTIONS, ...ALL_REGISTERS]
           );
           const suggestion = knownCandidate ? `Did you mean '${knownCandidate}'?` : undefined;
-          this.errors.push(ErrorEngine.create(errToken.line, `Unexpected token '${errToken.value}' in code`, suggestion));
+          this.errors.push(
+            ErrorEngine.create(errToken.line, `Unexpected token '${errToken.value}' in code`, suggestion, undefined, {
+              messageKey: 'engine.errors.unexpectedToken',
+              messageParams: { token: errToken.value },
+              suggestionKey: knownCandidate ? 'engine.suggestions.didYouMean' : undefined,
+              suggestionParams: knownCandidate ? { candidate: knownCandidate } : undefined,
+            })
+          );
         }
       }
     }
@@ -329,7 +355,24 @@ export class Parser {
           const operand = this.parseOperand(opTokens, raw.line);
           operands.push(operand);
         } catch (err: any) {
-          this.errors.push(ErrorEngine.create(raw.line, err.message));
+          this.errors.push(
+            ErrorEngine.create(
+              raw.line,
+              err.message,
+              undefined,
+              undefined,
+              err instanceof LocalizableError
+                ? {
+                    messageKey: err.messageKey,
+                    messageParams: err.messageParams,
+                    causeKey: err.causeKey,
+                    causeParams: err.causeParams,
+                    suggestionKey: err.suggestionKey,
+                    suggestionParams: err.suggestionParams,
+                  }
+                : undefined
+            )
+          );
           hasError = true;
         }
       }
@@ -391,7 +434,13 @@ export class Parser {
       this.errors.push(
         ErrorEngine.create(
           varNameToken.line,
-          `Expected data type (BYTE, WORD, DWORD) for variable '${varName}', found '${typeToken.value}'`
+          `Expected data type (BYTE, WORD, DWORD) for variable '${varName}', found '${typeToken.value}'`,
+          undefined,
+          undefined,
+          {
+            messageKey: 'engine.errors.expectedDataType',
+            messageParams: { name: varName, found: typeToken.value },
+          }
         )
       );
       this.consumeToEndOfLine();
@@ -436,7 +485,11 @@ export class Parser {
         this.advance(); // consume DUP
 
         if (!this.match(TokenType.LPAREN)) {
-          this.errors.push(ErrorEngine.create(varNameToken.line, "Expected '(' after DUP"));
+          this.errors.push(
+            ErrorEngine.create(varNameToken.line, "Expected '(' after DUP", undefined, undefined, {
+              messageKey: 'engine.errors.expectedDupOpenParen',
+            })
+          );
           this.consumeToEndOfLine();
           return;
         }
@@ -458,7 +511,18 @@ export class Parser {
               ).value;
             } catch (err: any) {
               this.errors.push(
-                ErrorEngine.create(varNameToken.line, `Error evaluating DUP expression: ${err.message}`)
+                ErrorEngine.create(
+                  varNameToken.line,
+                  `Error evaluating DUP expression: ${err.message}`,
+                  undefined,
+                  undefined,
+                  {
+                    messageKey: 'engine.errors.evalDupExpr',
+                    messageParams: { detail: err?.message ?? String(err) },
+                    causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
+                    causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
+                  }
+                )
               );
               fillVal = 0;
             }
@@ -466,7 +530,11 @@ export class Parser {
         }
 
         if (!this.match(TokenType.RPAREN)) {
-          this.errors.push(ErrorEngine.create(varNameToken.line, "Expected ')' after DUP value"));
+          this.errors.push(
+            ErrorEngine.create(varNameToken.line, "Expected ')' after DUP value", undefined, undefined, {
+              messageKey: 'engine.errors.expectedDupCloseParen',
+            })
+          );
           this.consumeToEndOfLine();
           return;
         }
@@ -513,10 +581,19 @@ export class Parser {
           totalBytes += dType;
           elementCount++;
         } catch (err: any) {
+          const initExpr = exprTokens.map((t) => t.value).join(' ');
           this.errors.push(
             ErrorEngine.create(
               varNameToken.line,
-              `Error evaluating initializer '${exprTokens.map((t) => t.value).join(' ')}': ${err.message}`
+              `Error evaluating initializer '${initExpr}': ${err.message}`,
+              undefined,
+              undefined,
+              {
+                messageKey: 'engine.errors.evalInitializer',
+                messageParams: { expr: initExpr, detail: err?.message ?? String(err) },
+                causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
+                causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
+              }
             )
           );
         }
@@ -550,7 +627,10 @@ export class Parser {
 
   private parseOperand(tokens: Token[], line: number): Operand {
     if (tokens.length === 0) {
-      throw new Error(`Line ${line}: Empty operand`);
+      throw new LocalizableError(`Line ${line}: Empty operand`, {
+        messageKey: 'engine.errors.emptyOperand',
+        messageParams: { line },
+      });
     }
 
     // 1. Single Register: eax, al, esi...
@@ -577,7 +657,12 @@ export class Parser {
       if (!sym) {
         const closest = ErrorEngine.findClosestMatch(symName, Array.from(this.symbols.keys()));
         const suggestion = closest ? `Did you mean '${closest}'?` : undefined;
-        throw new Error(`Undefined variable '${tokens[1].value}' in OFFSET. ${suggestion ?? ''}`);
+        throw new LocalizableError(`Undefined variable '${tokens[1].value}' in OFFSET. ${suggestion ?? ''}`, {
+          messageKey: 'engine.errors.undefinedVarOffset',
+          messageParams: { name: tokens[1].value },
+          suggestionKey: closest ? 'engine.suggestions.didYouMean' : undefined,
+          suggestionParams: closest ? { candidate: closest } : undefined,
+        });
       }
       return { kind: 'immediate', immediate: sym.address };
     }
@@ -597,7 +682,10 @@ export class Parser {
       remainingTokens[2].value.toLowerCase() === 'ptr'
     ) {
       if (ptrSize !== undefined) {
-        throw new Error(`Line ${line}: Duplicate PTR size specifier in memory operand`);
+        throw new LocalizableError(`Line ${line}: Duplicate PTR size specifier in memory operand`, {
+          messageKey: 'engine.errors.duplicatePtr',
+          messageParams: { line },
+        });
       }
       ptrSize = this.resolvePtrSize(remainingTokens[1], line);
       remainingTokens = [remainingTokens[0], ...remainingTokens.slice(3)];
@@ -639,7 +727,11 @@ export class Parser {
       );
       return { kind: 'immediate', immediate: evalRes.value };
     } catch {
-      throw new Error(`Line ${line}: Invalid operand syntax: '${tokens.map((t) => t.value).join(' ')}'`);
+      const syntax = tokens.map((t) => t.value).join(' ');
+      throw new LocalizableError(`Line ${line}: Invalid operand syntax: '${syntax}'`, {
+        messageKey: 'engine.errors.invalidOperandSyntax',
+        messageParams: { line, syntax },
+      });
     }
   }
 
@@ -648,8 +740,12 @@ export class Parser {
     if (sizeWord === 'byte' || sizeWord === 'sbyte') return 1;
     if (sizeWord === 'word' || sizeWord === 'sword') return 2;
     if (sizeWord === 'dword' || sizeWord === 'sdword' || sizeWord === 'real4') return 4;
-    throw new Error(
-      `Line ${line}: Invalid size specifier '${tok.value}' before PTR (expected BYTE, WORD, or DWORD)`
+    throw new LocalizableError(
+      `Line ${line}: Invalid size specifier '${tok.value}' before PTR (expected BYTE, WORD, or DWORD)`,
+      {
+        messageKey: 'engine.errors.invalidPtrSize',
+        messageParams: { line, spec: tok.value },
+      }
     );
   }
 
@@ -659,18 +755,27 @@ export class Parser {
       const t = tokens[i];
       if (t.type === TokenType.LBRACKET) {
         if (tokens[i + 1]?.type === TokenType.RBRACKET) {
-          throw new Error(`Line ${line}: Empty memory brackets '[]'`);
+          throw new LocalizableError(`Line ${line}: Empty memory brackets '[]'`, {
+            messageKey: 'engine.errors.emptyBrackets',
+            messageParams: { line },
+          });
         }
         bracketDepth++;
       } else if (t.type === TokenType.RBRACKET) {
         bracketDepth--;
         if (bracketDepth < 0) {
-          throw new Error(`Line ${line}: Unmatched ']' in memory operand`);
+          throw new LocalizableError(`Line ${line}: Unmatched ']' in memory operand`, {
+            messageKey: 'engine.errors.unmatchedCloseBracket',
+            messageParams: { line },
+          });
         }
       }
     }
     if (bracketDepth !== 0) {
-      throw new Error(`Line ${line}: Unclosed '[' in memory operand`);
+      throw new LocalizableError(`Line ${line}: Unclosed '[' in memory operand`, {
+        messageKey: 'engine.errors.unclosedOpenBracket',
+        messageParams: { line },
+      });
     }
 
     const normalized: Token[] = [];
@@ -727,7 +832,10 @@ export class Parser {
       if (tok.type === TokenType.RPAREN) {
         parenDepth--;
         if (parenDepth < 0) {
-          throw new Error(`Line ${line}: Unmatched ')' in memory operand`);
+          throw new LocalizableError(`Line ${line}: Unmatched ')' in memory operand`, {
+            messageKey: 'engine.errors.unmatchedCloseParen',
+            messageParams: { line },
+          });
         }
         currentTokens.push(tok);
         continue;
@@ -755,10 +863,16 @@ export class Parser {
     }
 
     if (parenDepth !== 0) {
-      throw new Error(`Line ${line}: Unclosed '(' in memory operand`);
+      throw new LocalizableError(`Line ${line}: Unclosed '(' in memory operand`, {
+        messageKey: 'engine.errors.unclosedOpenParen',
+        messageParams: { line },
+      });
     }
     if (currentTokens.length === 0) {
-      throw new Error(`Line ${line}: Incomplete expression in memory operand`);
+      throw new LocalizableError(`Line ${line}: Incomplete expression in memory operand`, {
+        messageKey: 'engine.errors.incompleteMemExpr',
+        messageParams: { line },
+      });
     }
     terms.push({ sign: currentSign, tokens: currentTokens });
     return terms;
@@ -777,7 +891,10 @@ export class Parser {
       if (tok.type === TokenType.IDENTIFIER) {
         const sym = this.symbols.get(tok.value.toLowerCase());
         if (!sym) {
-          throw new Error(`Line ${line}: Undefined symbol '${tok.value}' in memory operand`);
+          throw new LocalizableError(`Line ${line}: Undefined symbol '${tok.value}' in memory operand`, {
+            messageKey: 'engine.errors.undefinedMemSymbol',
+            messageParams: { line, symbol: tok.value },
+          });
         }
         if (sym.kind === 'variable') {
           const prevLower = i > 0 ? tokens[i - 1].value.toLowerCase() : '';
@@ -796,7 +913,12 @@ export class Parser {
       );
       return { value: evalRes.value, symbolRef, varSize };
     } catch (err: any) {
-      throw new Error(`Line ${line}: Invalid expression in memory operand: ${err.message}`);
+      throw new LocalizableError(`Line ${line}: Invalid expression in memory operand: ${err.message}`, {
+        messageKey: 'engine.errors.invalidMemExpr',
+        messageParams: { line, detail: err?.message ?? String(err) },
+        causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
+        causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
+      });
     }
   }
 
@@ -815,11 +937,17 @@ export class Parser {
 
       if (regTokens.length > 0) {
         if (regTokens.length > 1) {
-          throw new Error(`Line ${line}: Cannot multiply multiple registers in memory operand`);
+          throw new LocalizableError(`Line ${line}: Cannot multiply multiple registers in memory operand`, {
+            messageKey: 'engine.errors.mulMultipleRegs',
+            messageParams: { line },
+          });
         }
         const regName = regTokens[0].value.toLowerCase();
         if (term.sign === -1 || term.tokens[0]?.type === TokenType.MINUS) {
-          throw new Error(`Line ${line}: Cannot subtract register '${regName}' in memory address`);
+          throw new LocalizableError(`Line ${line}: Cannot subtract register '${regName}' in memory address`, {
+            messageKey: 'engine.errors.subtractReg',
+            messageParams: { line, reg: regName },
+          });
         }
 
         const trimmedTokens =
@@ -837,14 +965,20 @@ export class Parser {
           else if (trimmedTokens[k].type === TokenType.RPAREN) depth--;
           else if (depth === 0 && trimmedTokens[k].type === TokenType.STAR) {
             if (starIdx !== -1) {
-              throw new Error(`Line ${line}: Invalid register scaling expression in memory operand`);
+              throw new LocalizableError(`Line ${line}: Invalid register scaling expression in memory operand`, {
+                messageKey: 'engine.errors.invalidRegScaleExpr',
+                messageParams: { line },
+              });
             }
             starIdx = k;
           }
         }
 
         if (starIdx === -1) {
-          throw new Error(`Line ${line}: Invalid register expression in memory operand`);
+          throw new LocalizableError(`Line ${line}: Invalid register expression in memory operand`, {
+            messageKey: 'engine.errors.invalidRegExpr',
+            messageParams: { line },
+          });
         }
 
         const left = trimmedTokens.slice(0, starIdx);
@@ -856,13 +990,20 @@ export class Parser {
         } else if (right.length === 1 && right[0].type === TokenType.REGISTER && left.length > 0) {
           scaleTokens = left;
         } else {
-          throw new Error(`Line ${line}: Invalid register scaling syntax for '${regName}' in memory operand`);
+          throw new LocalizableError(`Line ${line}: Invalid register scaling syntax for '${regName}' in memory operand`, {
+            messageKey: 'engine.errors.invalidRegScaleSyntax',
+            messageParams: { line, reg: regName },
+          });
         }
 
         const { value: scaleVal } = this.evaluateMemoryConstantTokens(scaleTokens, line);
         if (scaleVal !== 1 && scaleVal !== 2 && scaleVal !== 4 && scaleVal !== 8) {
-          throw new Error(
-            `Line ${line}: Invalid index scale factor '${scaleVal}' for register '${regName}' (must be 1, 2, 4, or 8)`
+          throw new LocalizableError(
+            `Line ${line}: Invalid index scale factor '${scaleVal}' for register '${regName}' (must be 1, 2, 4, or 8)`,
+            {
+              messageKey: 'engine.errors.invalidScaleFactor',
+              messageParams: { line, scale: scaleVal, reg: regName },
+            }
           );
         }
 
@@ -886,11 +1027,18 @@ export class Parser {
     }
 
     if (scaledRegs.length > 1) {
-      throw new Error(`Line ${line}: Only one register can have a scale multiplier in a memory operand`);
+      throw new LocalizableError(`Line ${line}: Only one register can have a scale multiplier in a memory operand`, {
+        messageKey: 'engine.errors.multipleScaledRegs',
+        messageParams: { line },
+      });
     }
     if (unscaledRegs.length + scaledRegs.length > 2) {
-      throw new Error(
-        `Line ${line}: Too many registers in memory operand (maximum 1 base + 1 index register)`
+      throw new LocalizableError(
+        `Line ${line}: Too many registers in memory operand (maximum 1 base + 1 index register)`,
+        {
+          messageKey: 'engine.errors.tooManyMemRegs',
+          messageParams: { line },
+        }
       );
     }
 
@@ -927,7 +1075,12 @@ export class Parser {
     const noOpInstrs = ['ret', 'pushad', 'popad', 'pushfd', 'popfd', 'cbw', 'cwd', 'cdq', 'exit', 'crlf', 'clrscr', 'dumpregs', 'waitmsg'];
     if (noOpInstrs.includes(m)) {
       if (operands.length > 0) {
-        this.errors.push(ErrorEngine.create(line, `'${m.toUpperCase()}' does not take any operands.`));
+        this.errors.push(
+          ErrorEngine.create(line, `'${m.toUpperCase()}' does not take any operands.`, undefined, undefined, {
+            messageKey: 'engine.errors.noOperandsAllowed',
+            messageParams: { mnemonic: m.toUpperCase() },
+          })
+        );
       }
       return;
     }
@@ -943,7 +1096,12 @@ export class Parser {
     ];
     if (oneOpInstrs.includes(m)) {
       if (operands.length !== 1) {
-        this.errors.push(ErrorEngine.create(line, `Expected 1 operand for '${m.toUpperCase()}', found ${operands.length}.`));
+        this.errors.push(
+          ErrorEngine.create(line, `Expected 1 operand for '${m.toUpperCase()}', found ${operands.length}.`, undefined, undefined, {
+            messageKey: 'engine.errors.expectedOneOperand',
+            messageParams: { mnemonic: m.toUpperCase(), count: operands.length },
+          })
+        );
         return;
       }
     }
@@ -955,7 +1113,12 @@ export class Parser {
     ];
     if (twoOpInstrs.includes(m)) {
       if (operands.length !== 2) {
-        this.errors.push(ErrorEngine.create(line, `Expected 2 operands for '${m.toUpperCase()}', found ${operands.length}.`));
+        this.errors.push(
+          ErrorEngine.create(line, `Expected 2 operands for '${m.toUpperCase()}', found ${operands.length}.`, undefined, undefined, {
+            messageKey: 'engine.errors.expectedTwoOperands',
+            messageParams: { mnemonic: m.toUpperCase(), count: operands.length },
+          })
+        );
         return;
       }
     }
@@ -963,7 +1126,12 @@ export class Parser {
     // IMUL can be 1, 2, or 3 operands
     if (m === 'imul') {
       if (operands.length < 1 || operands.length > 3) {
-        this.errors.push(ErrorEngine.create(line, `Expected 1, 2, or 3 operands for 'IMUL', found ${operands.length}.`));
+        this.errors.push(
+          ErrorEngine.create(line, `Expected 1, 2, or 3 operands for 'IMUL', found ${operands.length}.`, undefined, undefined, {
+            messageKey: 'engine.errors.expectedImulOperands',
+            messageParams: { count: operands.length },
+          })
+        );
         return;
       }
     }
@@ -974,26 +1142,47 @@ export class Parser {
       'pop', 'shl', 'shr', 'sal', 'sar', 'rol', 'ror', 'rcl', 'rcr', 'and', 'or', 'xor'
     ];
     if (writeDestInstrs.includes(m) && operands.length >= 1 && operands[0].kind === 'immediate') {
-      this.errors.push(ErrorEngine.create(line, `Cannot use immediate constant as destination in '${m.toUpperCase()}'.`));
+      this.errors.push(
+        ErrorEngine.create(line, `Cannot use immediate constant as destination in '${m.toUpperCase()}'.`, undefined, undefined, {
+          messageKey: 'engine.errors.immediateDest',
+          messageParams: { mnemonic: m.toUpperCase() },
+        })
+      );
     }
 
     // XCHG cannot use immediate operands
     if (m === 'xchg') {
       if (operands.some((op) => op.kind === 'immediate')) {
-        this.errors.push(ErrorEngine.create(line, "XCHG instruction cannot accept an immediate constant."));
+        this.errors.push(
+          ErrorEngine.create(line, 'XCHG instruction cannot accept an immediate constant.', undefined, undefined, {
+            messageKey: 'engine.errors.xchgImmediate',
+          })
+        );
       }
       if (operands[0]?.kind === 'memory' && operands[1]?.kind === 'memory') {
-        this.errors.push(ErrorEngine.create(line, "XCHG cannot exchange two memory operands directly."));
+        this.errors.push(
+          ErrorEngine.create(line, 'XCHG cannot exchange two memory operands directly.', undefined, undefined, {
+            messageKey: 'engine.errors.xchgMemToMem',
+          })
+        );
       }
     }
 
     // LEA: destination must be register, source must be memory
     if (m === 'lea') {
       if (operands[0]?.kind !== 'register') {
-        this.errors.push(ErrorEngine.create(line, "LEA destination must be a general-purpose register."));
+        this.errors.push(
+          ErrorEngine.create(line, 'LEA destination must be a general-purpose register.', undefined, undefined, {
+            messageKey: 'engine.errors.leaDestNotReg',
+          })
+        );
       }
       if (operands[1]?.kind !== 'memory') {
-        this.errors.push(ErrorEngine.create(line, "LEA source operand must be a memory reference."));
+        this.errors.push(
+          ErrorEngine.create(line, 'LEA source operand must be a memory reference.', undefined, undefined, {
+            messageKey: 'engine.errors.leaSrcNotMem',
+          })
+        );
       }
     }
 
@@ -1004,7 +1193,14 @@ export class Parser {
           ErrorEngine.create(
             line,
             `x86 architecture cannot perform memory-to-memory '${m.toUpperCase()}'.`,
-            `Load the source into a register first: e.g. 'mov eax, source' then '${m} dest, eax'.`
+            `Load the source into a register first: e.g. 'mov eax, source' then '${m} dest, eax'.`,
+            undefined,
+            {
+              messageKey: 'engine.errors.memToMem',
+              messageParams: { mnemonic: m.toUpperCase() },
+              suggestionKey: 'engine.suggestions.memToMem',
+              suggestionParams: { mnemonic: m },
+            }
           )
         );
       }
@@ -1024,7 +1220,12 @@ export class Parser {
       }
     } else if (m === 'movzx' || m === 'movsx') {
       if (operands[1]?.kind === 'immediate') {
-        this.errors.push(ErrorEngine.create(line, `${m.toUpperCase()} source operand cannot be an immediate constant.`));
+        this.errors.push(
+          ErrorEngine.create(line, `${m.toUpperCase()} source operand cannot be an immediate constant.`, undefined, undefined, {
+            messageKey: 'engine.errors.movxSrcImmediate',
+            messageParams: { mnemonic: m.toUpperCase() },
+          })
+        );
       } else if (operands[1]?.kind === 'memory' && operands[1].size === undefined) {
         if (operands[0]?.size === 2) {
           operands[1].size = 1;
@@ -1032,7 +1233,13 @@ export class Parser {
           this.errors.push(
             ErrorEngine.create(
               line,
-              `Ambiguous memory operand size in '${m.toUpperCase()}': specify 'BYTE PTR' or 'WORD PTR'.`
+              `Ambiguous memory operand size in '${m.toUpperCase()}': specify 'BYTE PTR' or 'WORD PTR'.`,
+              undefined,
+              undefined,
+              {
+                messageKey: 'engine.errors.movxAmbiguousMemSize',
+                messageParams: { mnemonic: m.toUpperCase() },
+              }
             )
           );
           return;
@@ -1051,7 +1258,13 @@ export class Parser {
         this.errors.push(
           ErrorEngine.create(
             line,
-            `'${m.toUpperCase()}' cannot take an immediate constant directly; use a register or memory operand.`
+            `'${m.toUpperCase()}' cannot take an immediate constant directly; use a register or memory operand.`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.mulDivImmediate',
+              messageParams: { mnemonic: m.toUpperCase() },
+            }
           )
         );
       }
@@ -1064,7 +1277,13 @@ export class Parser {
           ErrorEngine.create(
             line,
             `Instruction operand must have size in '${m.toUpperCase()}' (memory operand has no inferred size).`,
-            `Specify 'BYTE PTR', 'WORD PTR', or 'DWORD PTR' before the memory operand.`
+            `Specify 'BYTE PTR', 'WORD PTR', or 'DWORD PTR' before the memory operand.`,
+            undefined,
+            {
+              messageKey: 'engine.errors.unresolvedMemSize',
+              messageParams: { mnemonic: m.toUpperCase() },
+              suggestionKey: 'engine.suggestions.specifyPtrSize',
+            }
           )
         );
       }
@@ -1073,13 +1292,28 @@ export class Parser {
     // MOVZX / MOVSX validation
     if (m === 'movzx' || m === 'movsx') {
       if (operands[0]?.kind !== 'register') {
-        this.errors.push(ErrorEngine.create(line, `${m.toUpperCase()} destination must be a register.`));
+        this.errors.push(
+          ErrorEngine.create(line, `${m.toUpperCase()} destination must be a register.`, undefined, undefined, {
+            messageKey: 'engine.errors.movxDestNotReg',
+            messageParams: { mnemonic: m.toUpperCase() },
+          })
+        );
       }
       if (operands[0]?.size && operands[1]?.size && operands[0].size <= operands[1].size) {
         this.errors.push(
           ErrorEngine.create(
             line,
-            `${m.toUpperCase()} destination (${operands[0].size * 8}-bit) must be larger than source (${operands[1].size * 8}-bit).`
+            `${m.toUpperCase()} destination (${operands[0].size * 8}-bit) must be larger than source (${operands[1].size * 8}-bit).`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.movxDestTooSmall',
+              messageParams: {
+                mnemonic: m.toUpperCase(),
+                destBits: operands[0].size * 8,
+                srcBits: operands[1].size * 8,
+              },
+            }
           )
         );
       }
@@ -1097,7 +1331,17 @@ export class Parser {
         this.errors.push(
           ErrorEngine.create(
             line,
-            `Operand size mismatch in '${m.toUpperCase()}': destination is ${operands[0].size * 8}-bit, but source is ${operands[1].size * 8}-bit.`
+            `Operand size mismatch in '${m.toUpperCase()}': destination is ${operands[0].size * 8}-bit, but source is ${operands[1].size * 8}-bit.`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.sizeMismatch',
+              messageParams: {
+                mnemonic: m.toUpperCase(),
+                destBits: operands[0].size * 8,
+                srcBits: operands[1].size * 8,
+              },
+            }
           )
         );
       }

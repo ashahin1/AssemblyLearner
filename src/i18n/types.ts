@@ -1,5 +1,11 @@
 // COE224: Assembly Language Studio - Offline Localization Schema Types
 
+import type { enEngine } from './en/engine';
+import type { enHandbook } from './en/handbook';
+import type { enModules } from './en/modules';
+import type { enChapters1to4 } from './en/chapters1to4';
+import type { enChapters5to7 } from './en/chapters5to7';
+
 export type AppLanguage = 'en' | 'ar';
 
 export type TranslateParams = Record<string, string | number>;
@@ -259,11 +265,21 @@ export interface TranslationSchema {
       ch8: string;
     };
   };
+  engine: typeof enEngine;
+  handbook: typeof enHandbook;
+  openInPlayground: typeof enModules.openInPlayground;
+  modulesIndex: typeof enModules.modulesIndex;
+  quizUi: typeof enModules.quizUi;
+  examples: typeof enModules.examples;
+  quizzes: typeof enModules.quizzes;
+  chapters: typeof enChapters1to4 & typeof enChapters5to7;
 }
 
 type DotPaths<T> = {
   [K in keyof T & string]: T[K] extends string
     ? K
+    : T[K] extends readonly any[]
+    ? never
     : T[K] extends Record<string, any>
     ? `${K}.${DotPaths<T[K]>}`
     : never;

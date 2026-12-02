@@ -5,6 +5,7 @@ import { OpenInPlayground } from '../shared/OpenInPlayground';
 import { ArrowLeft, RefreshCw, Calculator, Binary, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChapterQuiz, QuizQuestion } from '../shared/ChapterQuiz';
+import { useI18n } from '../../i18n';
 
 const ch1Questions: QuizQuestion[] = [
   {
@@ -43,6 +44,7 @@ const ch1Questions: QuizQuestion[] = [
 ];
 
 export const Ch1Page: React.FC = () => {
+  const { t, tNodes } = useI18n();
   // 8-bit bitboard state
   const [bits, setBits] = useState<number[]>([0, 0, 0, 0, 1, 0, 1, 0]); // 00001010b = 10
   const [twosCompInput, setTwosCompInput] = useState<number>(5);
@@ -122,14 +124,14 @@ END main
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <Link to="/chapters" className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline mb-2">
-            <ArrowLeft size={13} />
-            <span>Back to All Chapters</span>
+            <ArrowLeft size={13} className="rtl:rotate-180" />
+            <span>{t('chapters.backToChapters')}</span>
           </Link>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>Chapter 1: Number Systems & Data Representation</span>
+            <span>{t('chapters.ch1.title')}</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            COE224 • Interactive Binary, Hexadecimal, and Two's Complement Exploration
+            {t('chapters.ch1.subtitle')}
           </p>
         </div>
         <OpenInPlayground code={sampleCode} />
@@ -140,19 +142,19 @@ END main
         <div className="flex items-center justify-between border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
             <Binary size={18} />
-            <span>Interactive 8-Bit Bitboard (Click bits to toggle)</span>
+            <span>{t('chapters.ch1.w1Title')}</span>
           </div>
           <button
             onClick={resetBits}
             className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition"
           >
             <RefreshCw size={12} />
-            <span>Clear</span>
+            <span>{t('chapters.ch1.clear')}</span>
           </button>
         </div>
 
-        {/* Clickable Bit Cells */}
-        <div className="flex justify-center items-center gap-2 py-4">
+        {/* Clickable Bit Cells (Always MSB Bit 7 left -> LSB Bit 0 right) */}
+        <div dir="ltr" className="flex justify-center items-center gap-2 py-4">
           {bits.map((bit, idx) => {
             const weight = Math.pow(2, 7 - idx);
             const isMSB = idx === 0;
@@ -160,7 +162,7 @@ END main
             return (
               <div key={idx} className="flex flex-col items-center gap-1.5">
                 <span className="text-[10px] font-mono text-slate-500">
-                  {isMSB ? 'MSB (±)' : `2^${7 - idx}`}
+                  {isMSB ? t('chapters.ch1.msbLabel') : `2^${7 - idx}`}
                 </span>
                 <button
                   onClick={() => toggleBit(idx)}
@@ -182,23 +184,23 @@ END main
 
         {/* Live Representations Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-center font-mono">
-            <span className="text-[10px] text-slate-500 uppercase block mb-1">Unsigned Decimal</span>
-            <span className="text-xl font-bold text-sky-400">{unsignedVal}</span>
+          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-center">
+            <span className="text-[10px] text-slate-500 uppercase block mb-1">{t('chapters.ch1.unsignedLabel')}</span>
+            <span dir="ltr" className="font-mono text-xl font-bold text-sky-400">{unsignedVal}</span>
           </div>
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-center font-mono">
-            <span className="text-[10px] text-slate-500 uppercase block mb-1">Signed (2's Complement)</span>
-            <span className={`text-xl font-bold ${signedVal < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-center">
+            <span className="text-[10px] text-slate-500 uppercase block mb-1">{t('chapters.ch1.signedLabel')}</span>
+            <span dir="ltr" className={`font-mono text-xl font-bold ${signedVal < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
               {signedVal}
             </span>
           </div>
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-center font-mono">
-            <span className="text-[10px] text-slate-500 uppercase block mb-1">Hexadecimal</span>
-            <span className="text-xl font-bold text-amber-300">{hexVal}</span>
+          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-center">
+            <span className="text-[10px] text-slate-500 uppercase block mb-1">{t('chapters.ch1.hexLabel')}</span>
+            <span dir="ltr" className="font-mono text-xl font-bold text-amber-300">{hexVal}</span>
           </div>
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-center font-mono">
-            <span className="text-[10px] text-slate-500 uppercase block mb-1">Binary Form</span>
-            <span className="text-sm font-bold text-emerald-400 leading-8">{binStr}b</span>
+          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-center">
+            <span className="text-[10px] text-slate-500 uppercase block mb-1">{t('chapters.ch1.binaryLabel')}</span>
+            <span dir="ltr" className="font-mono text-sm font-bold text-emerald-400 leading-8">{binStr}b</span>
           </div>
         </div>
       </div>
@@ -208,11 +210,12 @@ END main
         <div className="flex items-center justify-between border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
             <Calculator size={18} />
-            <span>Two's Complement Negation Animator (Invert Bits + 1)</span>
+            <span>{t('chapters.ch1.w2Title')}</span>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <label className="text-slate-400">Number to Negate:</label>
+            <label className="text-slate-400">{t('chapters.ch1.negateLabel')}</label>
             <input
+              dir="ltr"
               type="number"
               min="1"
               max="127"
@@ -227,7 +230,7 @@ END main
         </div>
 
         {/* Step-by-step visual progression */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 py-2 font-mono text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 py-2 text-xs">
           {/* Step 1 */}
           <div
             onClick={() => setTwosStep(0)}
@@ -235,9 +238,9 @@ END main
               twosStep >= 0 ? 'bg-slate-950 border-sky-500/50' : 'bg-slate-950/40 border-slate-800 opacity-60'
             }`}
           >
-            <span className="text-[10px] text-sky-400 font-bold block mb-1">Step 1: Positive Binary</span>
-            <span className="text-sm font-bold text-white block">{pos8Bit}</span>
-            <span className="text-[10px] text-slate-400 block mt-1">Decimal: +{twosCompInput}</span>
+            <span className="text-[10px] text-sky-400 font-bold block mb-1">{t('chapters.ch1.s1Title')}</span>
+            <span dir="ltr" className="font-mono text-sm font-bold text-white block">{pos8Bit}</span>
+            <span className="text-[10px] text-slate-400 block mt-1">{tNodes('chapters.ch1.decimalPos', { val: twosCompInput })}</span>
           </div>
 
           {/* Step 2 */}
@@ -247,9 +250,9 @@ END main
               twosStep >= 1 ? 'bg-slate-950 border-amber-500/50' : 'bg-slate-950/40 border-slate-800 opacity-60'
             }`}
           >
-            <span className="text-[10px] text-amber-400 font-bold block mb-1">Step 2: Invert All Bits</span>
-            <span className="text-sm font-bold text-amber-300 block">{inverted8Bit}</span>
-            <span className="text-[10px] text-slate-400 block mt-1">(One's complement)</span>
+            <span className="text-[10px] text-amber-400 font-bold block mb-1">{t('chapters.ch1.s2Title')}</span>
+            <span dir="ltr" className="font-mono text-sm font-bold text-amber-300 block">{inverted8Bit}</span>
+            <span className="text-[10px] text-slate-400 block mt-1">{t('chapters.ch1.s2Note')}</span>
           </div>
 
           {/* Step 3 */}
@@ -259,9 +262,9 @@ END main
               twosStep >= 2 ? 'bg-slate-950 border-purple-500/50' : 'bg-slate-950/40 border-slate-800 opacity-60'
             }`}
           >
-            <span className="text-[10px] text-purple-400 font-bold block mb-1">Step 3: Add 1</span>
-            <span className="text-sm font-bold text-purple-300 block">+ 00000001b</span>
-            <span className="text-[10px] text-slate-400 block mt-1">Carry bit arithmetic</span>
+            <span className="text-[10px] text-purple-400 font-bold block mb-1">{t('chapters.ch1.s3Title')}</span>
+            <span dir="ltr" className="font-mono text-sm font-bold text-purple-300 block">+ 00000001b</span>
+            <span className="text-[10px] text-slate-400 block mt-1">{t('chapters.ch1.s3Note')}</span>
           </div>
 
           {/* Step 4 */}
@@ -271,9 +274,11 @@ END main
               twosStep >= 3 ? 'bg-slate-950 border-emerald-500/50' : 'bg-slate-950/40 border-slate-800 opacity-60'
             }`}
           >
-            <span className="text-[10px] text-emerald-400 font-bold block mb-1">Step 4: Result</span>
-            <span className="text-sm font-bold text-emerald-300 block">{neg8Bit}</span>
-            <span className="text-[10px] text-slate-400 block mt-1">Decimal: -{twosCompInput} ({negVal.toString(16).toUpperCase()}h)</span>
+            <span className="text-[10px] text-emerald-400 font-bold block mb-1">{t('chapters.ch1.s4Title')}</span>
+            <span dir="ltr" className="font-mono text-sm font-bold text-emerald-300 block">{neg8Bit}</span>
+            <span className="text-[10px] text-slate-400 block mt-1">
+              {tNodes('chapters.ch1.decimalNeg', { val: twosCompInput, hex: `${negVal.toString(16).toUpperCase()}h` })}
+            </span>
           </div>
         </div>
 
@@ -282,7 +287,7 @@ END main
             onClick={() => setTwosStep(Math.min(3, twosStep + 1))}
             className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition"
           >
-            {twosStep < 3 ? 'Next Step →' : 'Completed ✓'}
+            {twosStep < 3 ? t('chapters.ch1.nextStep') : t('chapters.ch1.completed')}
           </button>
         </div>
       </div>
@@ -292,37 +297,40 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
             <Zap size={18} />
-            <span>8-Bit Ripple-Carry Adder (CF vs. OF Detection)</span>
+            <span>{t('chapters.ch1.w3Title')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-400">Presets:</span>
+            <span className="text-xs text-slate-400">{t('chapters.ch1.presets')}</span>
             <button
               onClick={() => { setAddA(127); setAddB(1); }}
+              dir="ltr"
               className="px-2 py-1 text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-rose-300 rounded border border-slate-700"
-              title="127 + 1 = 128 (Signed overflow OF=1, CF=0)"
+              title={t('chapters.ch1.presetOfTitle')}
             >
               127 + 1 (OF=1, CF=0)
             </button>
             <button
               onClick={() => { setAddA(255); setAddB(1); }}
+              dir="ltr"
               className="px-2 py-1 text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-amber-300 rounded border border-slate-700"
-              title="255 + 1 = 256 (Unsigned carry CF=1, OF=0)"
+              title={t('chapters.ch1.presetCfTitle')}
             >
               255 + 1 (CF=1, OF=0)
             </button>
             <button
               onClick={() => { setAddA(150); setAddB(150); }}
+              dir="ltr"
               className="px-2 py-1 text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-purple-300 rounded border border-slate-700"
-              title="150 + 150 = 300 (Both CF=1 and OF=1)"
+              title={t('chapters.ch1.presetBothTitle')}
             >
               150 + 150 (CF=1, OF=1)
             </button>
             <button
               onClick={() => { setAddA(10); setAddB(20); }}
               className="px-2 py-1 text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded border border-slate-700"
-              title="10 + 20 = 30 (Normal: CF=0, OF=0)"
+              title={t('chapters.ch1.presetNormTitle')}
             >
-              10 + 20 (Normal)
+              {t('chapters.ch1.presetNormalBtn')}
             </button>
           </div>
         </div>
@@ -330,8 +338,9 @@ END main
         {/* Inputs */}
         <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-950 p-3 rounded-lg border border-slate-800">
           <div className="flex items-center gap-3">
-            <label className="text-xs text-slate-400 font-mono">Operand A (0–255):</label>
+            <label className="text-xs text-slate-400">{t('chapters.ch1.opALabel')}</label>
             <input
+              dir="ltr"
               type="number"
               min="0"
               max="255"
@@ -339,12 +348,13 @@ END main
               onChange={(e) => setAddA(Math.min(255, Math.max(0, parseInt(e.target.value) || 0)))}
               className="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-sky-400 font-mono text-sm text-center"
             />
-            <span className="text-xs text-slate-500 font-mono">({a8.toString(16).toUpperCase().padStart(2, '0')}h)</span>
+            <span dir="ltr" className="text-xs text-slate-500 font-mono">({a8.toString(16).toUpperCase().padStart(2, '0')}h)</span>
           </div>
           <span className="text-slate-600 font-bold">+</span>
           <div className="flex items-center gap-3">
-            <label className="text-xs text-slate-400 font-mono">Operand B (0–255):</label>
+            <label className="text-xs text-slate-400">{t('chapters.ch1.opBLabel')}</label>
             <input
+              dir="ltr"
               type="number"
               min="0"
               max="255"
@@ -352,18 +362,18 @@ END main
               onChange={(e) => setAddB(Math.min(255, Math.max(0, parseInt(e.target.value) || 0)))}
               className="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-indigo-400 font-mono text-sm text-center"
             />
-            <span className="text-xs text-slate-500 font-mono">({b8.toString(16).toUpperCase().padStart(2, '0')}h)</span>
+            <span dir="ltr" className="text-xs text-slate-500 font-mono">({b8.toString(16).toUpperCase().padStart(2, '0')}h)</span>
           </div>
         </div>
 
-        {/* Ripple Adder Bit Grid */}
-        <div className="overflow-x-auto">
-          <div className="min-w-[500px] p-3 bg-slate-950 rounded-lg border border-slate-800 space-y-2 font-mono text-xs">
+        {/* Ripple Adder Bit Grid (Strictly LTR) */}
+        <div dir="ltr" className="overflow-x-auto">
+          <div className="min-w-[500px] p-3 bg-slate-950 rounded-lg border border-slate-800 space-y-2 font-mono text-xs text-left">
             {/* Carry Row */}
             <div className="flex items-center gap-1.5 pb-1 border-b border-slate-800">
-              <span className="w-24 text-[11px] text-amber-400 font-semibold">Carry Bits:</span>
+              <span className="w-24 text-[11px] text-amber-400 font-semibold font-sans">{t('chapters.ch1.carryBits')}</span>
               <div className="flex items-center gap-2">
-                <span className={`w-8 text-center text-xs font-bold px-1 py-0.5 rounded ${cfOut ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'text-slate-600'}`} title="Carry out of MSB (Bit 7)">
+                <span className={`w-8 text-center text-xs font-bold px-1 py-0.5 rounded ${cfOut ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'text-slate-600'}`} title={t('chapters.ch1.carryOutTitle')}>
                   {cfOut}
                 </span>
                 {[7, 6, 5, 4, 3, 2, 1, 0].map((bit) => (
@@ -381,7 +391,7 @@ END main
 
             {/* Operand A Row */}
             <div className="flex items-center gap-1.5">
-              <span className="w-24 text-[11px] text-sky-400 font-semibold">Operand A:</span>
+              <span className="w-24 text-[11px] text-sky-400 font-semibold font-sans">{t('chapters.ch1.opARow')}</span>
               <div className="flex items-center gap-2">
                 <span className="w-8 text-center text-slate-700">·</span>
                 {[7, 6, 5, 4, 3, 2, 1, 0].map((bit) => (
@@ -397,7 +407,7 @@ END main
 
             {/* Operand B Row */}
             <div className="flex items-center gap-1.5 pb-2 border-b-2 border-slate-700">
-              <span className="w-24 text-[11px] text-indigo-400 font-semibold">+ Operand B:</span>
+              <span className="w-24 text-[11px] text-indigo-400 font-semibold font-sans">{t('chapters.ch1.opBRow')}</span>
               <div className="flex items-center gap-2">
                 <span className="w-8 text-center text-slate-700">·</span>
                 {[7, 6, 5, 4, 3, 2, 1, 0].map((bit) => (
@@ -413,7 +423,7 @@ END main
 
             {/* Sum Row */}
             <div className="flex items-center gap-1.5 pt-1">
-              <span className="w-24 text-[11px] text-emerald-400 font-semibold">= Sum (8-bit):</span>
+              <span className="w-24 text-[11px] text-emerald-400 font-semibold font-sans">{t('chapters.ch1.sumRow')}</span>
               <div className="flex items-center gap-2">
                 <span className={`w-8 text-center text-xs font-bold py-1 rounded ${cfOut ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50' : 'text-slate-700'}`}>
                   {cfOut ? 'CF=1' : '·'}
@@ -434,46 +444,46 @@ END main
         {/* Flag Diagnostic Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
           {/* CF Card */}
-          <div className={`p-3.5 rounded-lg border font-mono text-xs space-y-1.5 ${
+          <div className={`p-3.5 rounded-lg border text-xs space-y-1.5 ${
             cfOut
               ? 'bg-amber-950/30 border-amber-500/40 text-amber-200'
               : 'bg-slate-950 border-slate-800 text-slate-300'
           }`}>
             <div className="flex items-center justify-between">
               <span className="font-bold text-sm flex items-center gap-1.5">
-                <span className={cfOut ? 'text-amber-400' : 'text-slate-500'}>Carry Flag (CF):</span>
-                <span className={`px-2 py-0.5 rounded text-xs ${cfOut ? 'bg-amber-500/20 text-amber-300 font-bold' : 'bg-slate-800 text-slate-400'}`}>
+                <span className={cfOut ? 'text-amber-400' : 'text-slate-500'}>{t('chapters.ch1.cfTitle')}</span>
+                <span dir="ltr" className={`font-mono px-2 py-0.5 rounded text-xs ${cfOut ? 'bg-amber-500/20 text-amber-300 font-bold' : 'bg-slate-800 text-slate-400'}`}>
                   {cfOut}
                 </span>
               </span>
-              <span className="text-[10px] text-slate-400">Unsigned Overflow</span>
+              <span className="text-[10px] text-slate-400">{t('chapters.ch1.cfSub')}</span>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed font-sans">
               {cfOut === 1
-                ? `CF = 1 because the unsigned sum (${a8 + b8}) exceeded the 8-bit maximum (255). The carry out of Bit 7 is 1.`
-                : `CF = 0 because the unsigned sum (${a8 + b8}) fits within 8 bits (≤ 255). No carry generated.`}
+                ? tNodes('chapters.ch1.cfSetMsg', { sum: a8 + b8 })
+                : tNodes('chapters.ch1.cfClrMsg', { sum: a8 + b8 })}
             </p>
           </div>
 
           {/* OF Card */}
-          <div className={`p-3.5 rounded-lg border font-mono text-xs space-y-1.5 ${
+          <div className={`p-3.5 rounded-lg border text-xs space-y-1.5 ${
             ofOut
               ? 'bg-rose-950/30 border-rose-500/40 text-rose-200'
               : 'bg-slate-950 border-slate-800 text-slate-300'
           }`}>
             <div className="flex items-center justify-between">
               <span className="font-bold text-sm flex items-center gap-1.5">
-                <span className={ofOut ? 'text-rose-400' : 'text-slate-500'}>Overflow Flag (OF):</span>
-                <span className={`px-2 py-0.5 rounded text-xs ${ofOut ? 'bg-rose-500/20 text-rose-300 font-bold' : 'bg-slate-800 text-slate-400'}`}>
+                <span className={ofOut ? 'text-rose-400' : 'text-slate-500'}>{t('chapters.ch1.ofTitle')}</span>
+                <span dir="ltr" className={`font-mono px-2 py-0.5 rounded text-xs ${ofOut ? 'bg-rose-500/20 text-rose-300 font-bold' : 'bg-slate-800 text-slate-400'}`}>
                   {ofOut}
                 </span>
               </span>
-              <span className="text-[10px] text-slate-400">Signed Overflow</span>
+              <span className="text-[10px] text-slate-400">{t('chapters.ch1.ofSub')}</span>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed font-sans">
               {ofOut === 1
-                ? `OF = 1! Formula: CarryIntoMSB (${cIntoMsb}) ⊕ CarryOutOfMSB (${cfOut}) = 1. The signed result wrapped outside [-128, +127] (stored as ${sumSigned}).`
-                : `OF = 0. Formula: CarryIntoMSB (${cIntoMsb}) ⊕ CarryOutOfMSB (${cfOut}) = 0. Signed addition is mathematically correct (${sumSigned}).`}
+                ? tNodes('chapters.ch1.ofSetMsg', { cIn: cIntoMsb, cOut: cfOut, sumSigned })
+                : tNodes('chapters.ch1.ofClrMsg', { cIn: cIntoMsb, cOut: cfOut, sumSigned })}
             </p>
           </div>
         </div>

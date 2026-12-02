@@ -24,6 +24,7 @@ interface CPUStoreState {
   consoleOutput: string;
   isWaitingForInput: boolean;
   inputPrompt: string;
+  inputPromptKey?: string;
   inputType: 'int' | 'dec' | 'hex' | 'char' | 'string';
   currentExecutionLine: number | null;
   currentStepIndex: number;
@@ -73,6 +74,7 @@ export const useCPUStore = create<CPUStoreState>((set, get) => {
     consoleOutput: '',
     isWaitingForInput: false,
     inputPrompt: '> ',
+    inputPromptKey: undefined,
     inputType: 'int',
     currentExecutionLine: null,
     currentStepIndex: 0,
@@ -144,6 +146,7 @@ export const useCPUStore = create<CPUStoreState>((set, get) => {
         flagDiagnostics: [],
         consoleOutput: '',
         isWaitingForInput: false,
+        inputPromptKey: undefined,
         isHalted: false,
         isRunning: false,
         wasRunningBeforeInput: false,
@@ -189,6 +192,7 @@ export const useCPUStore = create<CPUStoreState>((set, get) => {
         set({
           isWaitingForInput: true,
           inputPrompt: next.value.prompt,
+          inputPromptKey: next.value.promptKey,
           inputType: next.value.inputType,
           isRunning: false,
           wasRunningBeforeInput: wasRunning,
@@ -202,7 +206,11 @@ export const useCPUStore = create<CPUStoreState>((set, get) => {
             {
               line: next.value.line ?? 1,
               message: next.value.message,
+              messageKey: next.value.messageKey,
+              messageParams: next.value.messageParams,
               suggestion: next.value.suggestion,
+              suggestionKey: next.value.suggestionKey,
+              suggestionParams: next.value.suggestionParams,
             },
           ],
           isRunning: false,
@@ -259,6 +267,7 @@ export const useCPUStore = create<CPUStoreState>((set, get) => {
         flagDiagnostics: prev.flagDiagnostics ?? [],
         isHalted: false,
         isWaitingForInput: false,
+        inputPromptKey: undefined,
         wasRunningBeforeInput: false,
         memoryVersion: get().memoryVersion + 1,
       });
@@ -291,6 +300,7 @@ export const useCPUStore = create<CPUStoreState>((set, get) => {
         flagDiagnostics: [],
         consoleOutput: '',
         isWaitingForInput: false,
+        inputPromptKey: undefined,
         isRunning: false,
         isHalted: false,
         wasRunningBeforeInput: false,
@@ -331,6 +341,7 @@ export const useCPUStore = create<CPUStoreState>((set, get) => {
         set({
           isWaitingForInput: true,
           inputPrompt: next.value.prompt,
+          inputPromptKey: next.value.promptKey,
           inputType: next.value.inputType,
           isRunning: false,
         });
@@ -343,7 +354,11 @@ export const useCPUStore = create<CPUStoreState>((set, get) => {
             {
               line: next.value.line ?? 1,
               message: next.value.message,
+              messageKey: next.value.messageKey,
+              messageParams: next.value.messageParams,
               suggestion: next.value.suggestion,
+              suggestionKey: next.value.suggestionKey,
+              suggestionParams: next.value.suggestionParams,
             },
           ],
           isRunning: false,

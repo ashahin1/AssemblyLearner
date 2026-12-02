@@ -93,6 +93,8 @@ export class RotateInstructions {
         oldValue: oldFlags.CF,
         newValue: cf,
         reason: `CF=${cf}: Last bit rotated into CF was ${cf}.`,
+        reasonKey: 'engine.flags.rotateCf',
+        reasonParams: { val: cf },
       },
     ];
   }

@@ -11,7 +11,7 @@ import { tags } from '@lezer/highlight';
 import { useCPUStore } from '../store/cpuStore';
 import { useUIStore } from '../store/uiStore';
 import { PersistenceManager } from '../store/persistence';
-import { getDictionary, translate, TooltipOpcode, useI18n } from '../i18n';
+import { getDictionary, resolveDiagnosticText, translate, TooltipOpcode, useI18n } from '../i18n';
 
 export type ExecutionLinePayload =
   | number
@@ -175,7 +175,7 @@ interface EditorPanelProps {
 }
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeChange }) => {
-  const { isRtl, dir, t, tNodes } = useI18n();
+  const { lang, dir, t, tNodes } = useI18n();
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const fontSizeCompartment = useRef(new Compartment());
@@ -589,21 +589,39 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeCha
           <div className="font-semibold text-rose-400 flex items-center justify-between pb-1 border-b border-rose-900/60 sticky top-0 bg-rose-950/95">
             <span>{tNodes('editor.errorsDrawerHeader', { count: assemblyErrors.length })}</span>
           </div>
-          {assemblyErrors.map((err, idx) => (
-            <div key={idx} className="bg-rose-900/30 p-2 rounded border border-rose-800/40">
-              <div className="font-semibold text-rose-300 flex items-center gap-1.5 flex-wrap">
-                <span className="px-1.5 py-0.5 rounded bg-rose-900 text-rose-200 text-[10px]">
-                  {tNodes('editor.lineLabel', { line: err.line })}
-                </span>
-                <span dir={isRtl ? 'ltr' : dir} className="font-sans text-[11px]">{err.message}</span>
-              </div>
-              {err.suggestion && (
-                <div dir="ltr" className="text-amber-300 mt-1 italic text-[11px] font-sans">
-                  💡 {err.suggestion}
+          {assemblyErrors.map((err, idx) => {
+            const msgText = resolveDiagnosticText(
+              lang,
+              err.message,
+              err.messageKey,
+              err.messageParams,
+              err.causeKey,
+              err.causeParams
+            );
+            const sugText = err.suggestion
+              ? resolveDiagnosticText(lang, err.suggestion, err.suggestionKey, err.suggestionParams)
+              : err.suggestionKey
+              ? resolveDiagnosticText(lang, '', err.suggestionKey, err.suggestionParams)
+              : undefined;
+
+            return (
+              <div key={idx} className="bg-rose-900/30 p-2 rounded border border-rose-800/40">
+                <div className="font-semibold text-rose-300 flex items-center gap-1.5 flex-wrap">
+                  <span className="px-1.5 py-0.5 rounded bg-rose-900 text-rose-200 text-[10px]">
+                    {tNodes('editor.lineLabel', { line: err.line })}
+                  </span>
+                  <span dir={err.messageKey ? dir : 'ltr'} className="font-sans text-[11px]">
+                    {msgText}
+                  </span>
                 </div>
-              )}
-            </div>
-          ))}
+                {sugText && (
+                  <div dir={err.suggestionKey ? dir : 'ltr'} className="text-amber-300 mt-1 italic text-[11px] font-sans">
+                    💡 {sugText}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

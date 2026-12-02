@@ -4,6 +4,7 @@
 import { CPU } from '../cpu';
 import { MemoryManager } from '../memory';
 import { Operand, SymbolEntry } from '../types';
+import { LocalizableError } from '../errors';
 import { StackInstructions } from './stack';
 
 export class ControlInstructions {
@@ -63,7 +64,10 @@ export class ControlInstructions {
         return f.ZF === 1 || f.SF !== f.OF;
 
       default:
-        throw new Error(`Unknown jump instruction '${mnemonic}'`);
+        throw new LocalizableError(`Unknown jump instruction '${mnemonic}'`, {
+          messageKey: 'engine.errors.unknownJump',
+          messageParams: { mnemonic },
+        });
     }
   }
 
@@ -80,10 +84,19 @@ export class ControlInstructions {
 
     // Resolve target label address
     const targetLabel = target.symbolRef?.toLowerCase();
-    if (!targetLabel) throw new Error("CALL target must be a procedure or label");
+    if (!targetLabel) {
+      throw new LocalizableError('CALL target must be a procedure or label', {
+        messageKey: 'engine.errors.callTargetInvalid',
+      });
+    }
 
     const sym = symbols.get(targetLabel);
-    if (!sym) throw new Error(`Undefined procedure or label '${target.symbolRef}' in CALL`);
+    if (!sym) {
+      throw new LocalizableError(`Undefined procedure or label '${target.symbolRef}' in CALL`, {
+        messageKey: 'engine.errors.callTargetUndefined',
+        messageParams: { target: target.symbolRef ?? '' },
+      });
+    }
 
     return sym.address;
   }

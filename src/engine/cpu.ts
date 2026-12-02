@@ -2,6 +2,7 @@
 
 import { CPUState, Registers, Flags } from './types';
 import { MEMORY_LAYOUT } from './constants';
+import { LocalizableError } from './errors';
 
 export class CPU {
   private state: CPUState;
@@ -109,7 +110,10 @@ export class CPU {
       case 'dh': return (this.state.registers.edx >> 8) & 0xff;
     }
 
-    throw new Error(`Unknown register '${name}'`);
+    throw new LocalizableError(`Unknown register '${name}'`, {
+      messageKey: 'engine.errors.unknownRegister',
+      messageParams: { reg: name },
+    });
   }
 
   setRegister(name: string, value: number): void {
@@ -182,6 +186,9 @@ export class CPU {
         return;
     }
 
-    throw new Error(`Unknown register '${name}'`);
+    throw new LocalizableError(`Unknown register '${name}'`, {
+      messageKey: 'engine.errors.unknownRegister',
+      messageParams: { reg: name },
+    });
   }
 }

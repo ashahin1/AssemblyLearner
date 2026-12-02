@@ -6,6 +6,7 @@ import { ArrowLeft, Code2, Database, CheckCircle2, XCircle, ShieldAlert } from '
 import { Link } from 'react-router-dom';
 import { ChapterQuiz, QuizQuestion } from '../shared/ChapterQuiz';
 import { INSTRUCTIONS, ALL_REGISTERS, DIRECTIVES } from '../../engine/constants';
+import { TranslateParams, TranslationKey, useI18n } from '../../i18n';
 
 const ch3Questions: QuizQuestion[] = [
   {
@@ -53,45 +54,63 @@ const ch3Questions: QuizQuestion[] = [
   }
 ];
 
-function validateMasmToken(raw: string) {
+interface TokenValidationResult {
+  kind: 'empty' | 'trap' | 'valid' | 'invalid';
+  valid: boolean;
+  categoryKey: TranslationKey;
+  reasonKey: TranslationKey;
+  reasonParams?: TranslateParams;
+  reservedKindKey?: TranslationKey;
+}
+
+function validateMasmToken(raw: string): TokenValidationResult {
   const token = raw.trim();
   if (!token) {
     return {
-      category: 'Empty Input',
+      kind: 'empty',
       valid: false,
-      reason: 'Please enter a token or click one of the presets above.'
+      categoryKey: 'chapters.ch3.val.catEmpty',
+      reasonKey: 'chapters.ch3.val.reasonEmpty',
     };
   }
 
   // Check 1: Missing leading zero hex literal trap (starts with A-F, ends with h/H)
   if (/^[a-fA-F][0-9a-fA-F]*[hH]$/.test(token)) {
     return {
-      category: 'Invalid Hex Literal (Classic Exam Trap!)',
+      kind: 'trap',
       valid: false,
-      reason: `In MASM, hexadecimal literals starting with a letter (A–F) MUST begin with a leading zero (e.g. 0${token} instead of ${token}). Without the leading 0, MASM assumes "${token}" is a variable or label identifier and produces an "undefined symbol" assembly error!`
+      categoryKey: 'chapters.ch3.val.catHexTrap',
+      reasonKey: 'chapters.ch3.val.reasonHexTrap',
+      reasonParams: { fixed: `0${token}`, token },
     };
   }
 
   // Check 2: Valid numeric literal
   if (/^[0-9][0-9a-fA-F]*[hH]$/.test(token)) {
     return {
-      category: 'Valid Hexadecimal Literal',
+      kind: 'valid',
       valid: true,
-      reason: `"${token}" is a valid MASM hex constant. The leading digit (0–9) ensures the assembler correctly parses it as a numeric value rather than a symbol name.`
+      categoryKey: 'chapters.ch3.val.catValidHex',
+      reasonKey: 'chapters.ch3.val.reasonValidHex',
+      reasonParams: { token },
     };
   }
   if (/^[01]+[bB]$/.test(token)) {
     return {
-      category: 'Valid Binary Literal',
+      kind: 'valid',
       valid: true,
-      reason: `"${token}" is a valid binary constant. Contains only binary bits (0 or 1) followed by the "b" radix suffix.`
+      categoryKey: 'chapters.ch3.val.catValidBin',
+      reasonKey: 'chapters.ch3.val.reasonValidBin',
+      reasonParams: { token },
     };
   }
   if (/^[+-]?[0-9]+[dD]?$/.test(token)) {
     return {
-      category: 'Valid Decimal Literal',
+      kind: 'valid',
       valid: true,
-      reason: `"${token}" is a valid decimal integer constant. MASM defaults to decimal representation unless configured otherwise.`
+      categoryKey: 'chapters.ch3.val.catValidDec',
+      reasonKey: 'chapters.ch3.val.reasonValidDec',
+      reasonParams: { token },
     };
   }
 
@@ -102,69 +121,86 @@ function validateMasmToken(raw: string) {
   const isDirective = (DIRECTIVES as readonly string[]).includes(lower) || (DIRECTIVES as readonly string[]).includes('.' + lower);
 
   if (isInstruction || isRegister || isDirective) {
-    const kind = isInstruction ? 'an instruction mnemonic' : isRegister ? 'a CPU register name' : 'an assembler directive';
+    const reservedKindKey: TranslationKey = isInstruction
+      ? 'chapters.ch3.val.kindInstr'
+      : isRegister
+      ? 'chapters.ch3.val.kindReg'
+      : 'chapters.ch3.val.kindDir';
     return {
-      category: 'Invalid Identifier (Reserved Keyword)',
+      kind: 'invalid',
       valid: false,
-      reason: `"${token}" is a reserved MASM keyword (${kind}). It cannot be used as a variable name, procedure name, or label.`
+      categoryKey: 'chapters.ch3.val.catReserved',
+      reasonKey: 'chapters.ch3.val.reasonReserved',
+      reasonParams: { token },
+      reservedKindKey,
     };
   }
 
   // Check 4: Identifier naming rules
   if (/^[0-9]/.test(token)) {
     return {
-      category: 'Invalid Identifier Name',
+      kind: 'invalid',
       valid: false,
-      reason: `"${token}" is invalid because MASM identifiers cannot start with a numeric digit (0–9). They must start with an alphabetic character, underscore (_), @, ?, or $.`
+      categoryKey: 'chapters.ch3.val.catStartsDigit',
+      reasonKey: 'chapters.ch3.val.reasonStartsDigit',
+      reasonParams: { token },
     };
   }
 
   if (/^[a-zA-Z_@?$][a-zA-Z0-9_@?$]{0,246}$/.test(token)) {
     return {
-      category: 'Valid MASM Identifier',
+      kind: 'valid',
       valid: true,
-      reason: `"${token}" satisfies all MASM identifier rules: starts with a valid character, uses only letters, digits, and allowed symbols (_ @ ? $), and does not exceed the 247-character limit.`
+      categoryKey: 'chapters.ch3.val.catValidId',
+      reasonKey: 'chapters.ch3.val.reasonValidId',
+      reasonParams: { token },
     };
   }
 
   return {
-    category: 'Invalid Identifier / Token',
+    kind: 'invalid',
     valid: false,
-    reason: `"${token}" contains characters not permitted in MASM identifiers (spaces, punctuation like dashes/dots/brackets, or exceeds 247 characters).`
+    categoryKey: 'chapters.ch3.val.catInvalidChars',
+    reasonKey: 'chapters.ch3.val.reasonInvalidChars',
+    reasonParams: { token },
   };
 }
 
 export const Ch3Page: React.FC = () => {
+  const { t, tNodes } = useI18n();
   const [selectedSection, setSelectedSection] = useState<string>('data');
   const [testToken, setTestToken] = useState<string>('FFh');
 
   const validationResult = validateMasmToken(testToken);
+  const effectiveReasonParams = validationResult.reservedKindKey
+    ? { ...validationResult.reasonParams, kind: t(validationResult.reservedKindKey) }
+    : validationResult.reasonParams;
 
   const sectionsInfo: Record<string, { title: string; desc: string; tip: string }> = {
     include: {
-      title: 'INCLUDE Irvine32.inc Directive',
-      desc: 'Includes prototypes for Irvine32 library procedures and sets standard flat-memory model and 32-bit calling conventions.',
-      tip: 'Always placed at the very top of your assembly file.',
+      title: t('chapters.ch3.sections.includeTitle'),
+      desc: t('chapters.ch3.sections.includeDesc'),
+      tip: t('chapters.ch3.sections.includeTip'),
     },
     data: {
-      title: '.data Segment Directive',
-      desc: 'Defines the initialized data segment where global variables, arrays, and string constants are allocated memory.',
-      tip: 'Variables defined here exist throughout the lifetime of the program.',
+      title: t('chapters.ch3.sections.dataTitle'),
+      desc: t('chapters.ch3.sections.dataDesc'),
+      tip: t('chapters.ch3.sections.dataTip'),
     },
     code: {
-      title: '.code Segment Directive',
-      desc: 'Marks the start of executable machine instructions and procedures.',
-      tip: 'Must contain at least one procedure (typically main PROC) that serves as the entry point.',
+      title: t('chapters.ch3.sections.codeTitle'),
+      desc: t('chapters.ch3.sections.codeDesc'),
+      tip: t('chapters.ch3.sections.codeTip'),
     },
     proc: {
-      title: 'Procedure Boundaries (main PROC / ENDP)',
-      desc: 'Declares procedure blocks. Every PROC must be matched with a corresponding ENDP.',
-      tip: 'The main procedure starts execution when the OS loads the program.',
+      title: t('chapters.ch3.sections.procTitle'),
+      desc: t('chapters.ch3.sections.procDesc'),
+      tip: t('chapters.ch3.sections.procTip'),
     },
     exit: {
-      title: 'exit / INVOKE ExitProcess, 0',
-      desc: 'Terminates program execution and returns the exit status code (0 = success) to Windows OS.',
-      tip: 'Without this, the CPU will keep executing memory past the procedure into undefined bytes!',
+      title: t('chapters.ch3.sections.exitTitle'),
+      desc: t('chapters.ch3.sections.exitDesc'),
+      tip: t('chapters.ch3.sections.exitTip'),
     },
   };
 
@@ -192,14 +228,14 @@ END main
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <Link to="/chapters" className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline mb-2">
-            <ArrowLeft size={13} />
-            <span>Back to All Chapters</span>
+            <ArrowLeft size={13} className="rtl:rotate-180" />
+            <span>{t('chapters.backToChapters')}</span>
           </Link>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>Chapter 3: MASM Program Anatomy & Data Definitions</span>
+            <span>{t('chapters.ch3.title')}</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            COE224 • Directives, Segments (.data, .code), and Data Allocation (BYTE, WORD, DWORD)
+            {t('chapters.ch3.subtitle')}
           </p>
         </div>
         <OpenInPlayground code={sampleCode} />
@@ -210,10 +246,10 @@ END main
         <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-3">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm border-b border-slate-800 pb-2">
             <Code2 size={18} />
-            <span>Interactive Program Anatomy Dissector (Click sections)</span>
+            <span>{t('chapters.ch3.w1Title')}</span>
           </div>
 
-          <div className="bg-slate-950 p-4 rounded-lg font-mono text-xs space-y-2 border border-slate-800 select-none">
+          <div dir="ltr" className="bg-slate-950 p-4 rounded-lg font-mono text-xs space-y-2 border border-slate-800 select-none text-left">
             <div
               onClick={() => setSelectedSection('include')}
               className={`p-1.5 rounded cursor-pointer transition border ${
@@ -290,7 +326,7 @@ END main
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-sky-400 font-bold text-sm border-b border-slate-800 pb-2">
               <Database size={18} />
-              <span>Section Details</span>
+              <span>{t('chapters.ch3.sectionDetails')}</span>
             </div>
 
             <div className="space-y-2">
@@ -303,7 +339,7 @@ END main
             </div>
 
             <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs text-amber-300">
-              <strong>💡 Pedagogical Tip:</strong> {sectionsInfo[selectedSection]?.tip}
+              <strong>{t('chapters.ch3.tipPrefix')}</strong> {sectionsInfo[selectedSection]?.tip}
             </div>
           </div>
         </div>
@@ -314,26 +350,26 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-teal-400 font-bold text-sm">
             <ShieldAlert size={18} />
-            <span>MASM Identifier & Literal Validator (The Hex Leading-Zero Trap)</span>
+            <span>{t('chapters.ch3.w2Title')}</span>
           </div>
-          <span className="text-xs text-slate-400">Test token validity under MASM rules</span>
+          <span className="text-xs text-slate-400">{t('chapters.ch3.w2Sub')}</span>
         </div>
 
         {/* Presets */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-xs text-slate-400">Quick Test Cases:</span>
+          <span className="text-xs text-slate-400">{t('chapters.ch3.quickCases')}</span>
           {[
-            { label: 'FFh (Exam Trap!)', val: 'FFh' },
-            { label: '0FFh (Valid Hex)', val: '0FFh' },
+            { label: t('chapters.ch3.pTrap'), val: 'FFh' },
+            { label: t('chapters.ch3.pValidHex'), val: '0FFh' },
             { label: 'myVar_1', val: 'myVar_1' },
-            { label: '1stCount (Starts with digit)', val: '1stCount' },
-            { label: 'mov (Reserved Keyword)', val: 'mov' },
+            { label: t('chapters.ch3.pDigit'), val: '1stCount' },
+            { label: t('chapters.ch3.pMov'), val: 'mov' },
             { label: '@loop_label', val: '@loop_label' },
           ].map((preset) => (
             <button
               key={preset.val}
               onClick={() => setTestToken(preset.val)}
-              className={`px-2.5 py-1 text-xs font-mono rounded border transition ${
+              className={`px-2.5 py-1 text-xs rounded border transition ${
                 testToken === preset.val
                   ? 'bg-teal-500/20 border-teal-400 text-teal-300 font-bold'
                   : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
@@ -346,15 +382,16 @@ END main
 
         {/* Input Field */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-slate-950 p-4 rounded-lg border border-slate-800">
-          <label className="text-xs text-slate-400 font-mono whitespace-nowrap">
-            Token / Identifier to Validate:
+          <label className="text-xs text-slate-400 whitespace-nowrap">
+            {t('chapters.ch3.inputLabel')}
           </label>
           <input
+            dir="ltr"
             type="text"
             value={testToken}
             onChange={(e) => setTestToken(e.target.value)}
-            placeholder="e.g. FFh, 0A5h, count1, eax..."
-            className="flex-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:border-teal-500 focus:outline-none"
+            placeholder={t('chapters.ch3.inputPlaceholder')}
+            className="flex-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-white font-mono text-sm focus:border-teal-500 focus:outline-none text-left"
           />
         </div>
 
@@ -362,7 +399,7 @@ END main
         <div className={`p-4 rounded-xl border space-y-3 transition-colors ${
           validationResult.valid
             ? 'bg-emerald-950/20 border-emerald-500/50 text-emerald-200'
-            : validationResult.category.includes('Trap')
+            : validationResult.kind === 'trap'
             ? 'bg-amber-950/30 border-amber-500/60 text-amber-200'
             : 'bg-rose-950/20 border-rose-500/50 text-rose-200'
         }`}>
@@ -373,21 +410,21 @@ END main
               ) : (
                 <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
               )}
-              <span className="font-bold text-sm tracking-wide font-mono">
-                {validationResult.category}
+              <span className="font-bold text-sm tracking-wide">
+                {t(validationResult.categoryKey)}
               </span>
             </div>
-            <span className={`px-2.5 py-0.5 rounded text-xs font-mono font-bold uppercase ${
+            <span className={`px-2.5 py-0.5 rounded text-xs font-bold uppercase ${
               validationResult.valid
                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                 : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
             }`}>
-              {validationResult.valid ? 'VALID MASM TOKEN' : 'SYNTAX ERROR'}
+              {validationResult.valid ? t('chapters.ch3.badgeValid') : t('chapters.ch3.badgeError')}
             </span>
           </div>
 
           <p className="text-xs leading-relaxed text-slate-200 font-sans">
-            {validationResult.reason}
+            {tNodes(validationResult.reasonKey, effectiveReasonParams)}
           </p>
         </div>
       </div>

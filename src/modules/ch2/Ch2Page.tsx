@@ -5,6 +5,7 @@ import { OpenInPlayground } from '../shared/OpenInPlayground';
 import { ArrowLeft, Cpu, Layers, RefreshCw, ArrowRight, Play, Database } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChapterQuiz, QuizQuestion } from '../shared/ChapterQuiz';
+import { useI18n } from '../../i18n';
 
 const ch2Questions: QuizQuestion[] = [
   {
@@ -43,6 +44,7 @@ const ch2Questions: QuizQuestion[] = [
 ];
 
 export const Ch2Page: React.FC = () => {
+  const { t, tNodes } = useI18n();
   const [eaxVal, setEaxVal] = useState<number>(0x12345678);
   const [cycleStep, setCycleStep] = useState<number>(0);
 
@@ -88,14 +90,14 @@ END main
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <Link to="/chapters" className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline mb-2">
-            <ArrowLeft size={13} />
-            <span>Back to All Chapters</span>
+            <ArrowLeft size={13} className="rtl:rotate-180" />
+            <span>{t('chapters.backToChapters')}</span>
           </Link>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>Chapter 2: IA-32 Architecture & Register Hierarchy</span>
+            <span>{t('chapters.ch2.title')}</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            COE224 • Visualizing Nested Registers (EAX, AX, AH, AL) and Execution Modes
+            {t('chapters.ch2.subtitle')}
           </p>
         </div>
         <OpenInPlayground code={sampleCode} />
@@ -106,17 +108,17 @@ END main
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
             <Cpu size={18} />
-            <span>Interactive Nested Register Explorer (EAX)</span>
+            <span>{t('chapters.ch2.w1Title')}</span>
           </div>
-          <span className="text-xs text-slate-400">Click & edit any register level</span>
+          <span className="text-xs text-slate-400">{t('chapters.ch2.w1Hint')}</span>
         </div>
 
-        {/* EAX Visual Box (32-bit) */}
-        <div className="border-2 border-sky-500/60 bg-sky-950/20 rounded-xl p-4 space-y-3">
+        {/* EAX Visual Box (32-bit, kept LTR so Bits 31..0 preserve physical MSB->LSB geometry) */}
+        <div dir="ltr" className="border-2 border-sky-500/60 bg-sky-950/20 rounded-xl p-4 space-y-3 text-left">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-mono">
-              <span className="px-2 py-0.5 rounded bg-sky-500 text-white text-xs font-bold">EAX</span>
-              <span className="text-xs text-sky-300 font-semibold">Full 32-bit Extended Accumulator</span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono px-2 py-0.5 rounded bg-sky-500 text-white text-xs font-bold">EAX</span>
+              <span className="text-xs text-sky-300 font-semibold">{t('chapters.ch2.eaxDesc')}</span>
             </div>
             <span className="font-mono text-lg font-bold text-sky-400">{hex32}h</span>
           </div>
@@ -124,11 +126,11 @@ END main
           <div className="grid grid-cols-2 gap-3 pt-2">
             {/* Upper 16 bits */}
             <div className="border border-dashed border-slate-700 bg-slate-950/50 rounded-lg p-3 text-center flex flex-col justify-center">
-              <span className="text-[11px] text-slate-500 block font-mono">Bits 31–16 (Upper 16 bits)</span>
+              <span className="text-[11px] text-slate-500 block">{t('chapters.ch2.upperBits')}</span>
               <span className="text-sm font-mono text-slate-400 font-bold mt-1">
                 {hex32.slice(0, 4)}h
               </span>
-              <span className="text-[10px] text-slate-500 italic mt-0.5">No separate 16-bit name</span>
+              <span className="text-[10px] text-slate-500 italic mt-0.5">{t('chapters.ch2.noSeparateName')}</span>
             </div>
 
             {/* Lower 16 bits (AX) */}
@@ -143,7 +145,7 @@ END main
               <div className="grid grid-cols-2 gap-2 pt-1 font-mono">
                 {/* AH */}
                 <div className="border border-purple-500/50 bg-purple-950/30 rounded p-2 text-center">
-                  <span className="text-[10px] text-purple-400 font-bold block">AH (Bits 15–8)</span>
+                  <span className="text-[10px] text-purple-400 font-bold block font-sans">{t('chapters.ch2.ahBits')}</span>
                   <input
                     type="text"
                     maxLength={2}
@@ -155,7 +157,7 @@ END main
 
                 {/* AL */}
                 <div className="border border-emerald-500/50 bg-emerald-950/30 rounded p-2 text-center">
-                  <span className="text-[10px] text-emerald-400 font-bold block">AL (Bits 7–0)</span>
+                  <span className="text-[10px] text-emerald-400 font-bold block font-sans">{t('chapters.ch2.alBits')}</span>
                   <input
                     type="text"
                     maxLength={2}
@@ -173,26 +175,26 @@ END main
         <div className="pt-2 space-y-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider">
             <Layers size={14} className="text-amber-400" />
-            <span>IA-32 General-Purpose Register Categories</span>
+            <span>{t('chapters.ch2.taxonomyTitle')}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-              <span className="text-sky-400 font-bold block">Data Registers (EAX, EBX, ECX, EDX)</span>
+              <span className="text-sky-400 font-bold block">{t('chapters.ch2.taxDataTitle')}</span>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                General arithmetic and logic. EAX is accumulator, ECX is loop counter, EDX is I/O & multiplication high-half.
+                {t('chapters.ch2.taxDataDesc')}
               </p>
             </div>
             <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-              <span className="text-teal-400 font-bold block">Index Registers (ESI, EDI)</span>
+              <span className="text-teal-400 font-bold block">{t('chapters.ch2.taxIndexTitle')}</span>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                Source Index (ESI) and Destination Index (EDI). Used for high-speed memory block transfers and array indexing.
+                {t('chapters.ch2.taxIndexDesc')}
               </p>
             </div>
             <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-              <span className="text-amber-400 font-bold block">Pointer Registers (ESP, EBP)</span>
+              <span className="text-amber-400 font-bold block">{t('chapters.ch2.taxPtrTitle')}</span>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                ESP points to the top of the stack. EBP is base pointer used for accessing parameters and local variables in stack frames.
+                {t('chapters.ch2.taxPtrDesc')}
               </p>
             </div>
           </div>
@@ -204,16 +206,16 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
             <Play size={18} />
-            <span>Instruction Execution Cycle & Bus Animator (Fetch – Decode – Execute)</span>
+            <span>{t('chapters.ch2.w2Title')}</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-slate-400">Example: <code className="text-amber-300">add eax, 5</code></span>
+            <span className="text-xs text-slate-400">{t('chapters.ch2.exampleLabel')} <code dir="ltr" className="font-mono text-amber-300">add eax, 5</code></span>
             <button
               onClick={() => setCycleStep(0)}
               className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition"
             >
               <RefreshCw size={12} />
-              <span>Reset</span>
+              <span>{t('chapters.ch2.reset')}</span>
             </button>
           </div>
         </div>
@@ -229,18 +231,18 @@ END main
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
                 <Database size={14} />
-                <span>RAM & L1 Cache</span>
+                <span>{t('chapters.ch2.ramTitle')}</span>
               </span>
               {cycleStep === 1 && (
                 <span className="animate-pulse px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-300 font-mono">
-                  ACTIVE
+                  {t('chapters.ch2.active')}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Stores code & data. L1 cache holds <code className="text-slate-300 font-mono">83 C0 05h</code> at address <code className="text-slate-300 font-mono">00401000h</code>.
+              {t('chapters.ch2.ramDesc')}
             </p>
-            <div className="mt-2 text-[10px] font-mono p-1.5 rounded bg-slate-900 text-emerald-300 border border-slate-800">
+            <div dir="ltr" className="mt-2 text-[10px] font-mono p-1.5 rounded bg-slate-900 text-emerald-300 border border-slate-800 text-left">
               [00401000h] : 83 C0 05h
             </div>
           </div>
@@ -253,16 +255,16 @@ END main
           }`}>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-sky-400 flex items-center gap-1.5">
-                <ArrowRight size={14} />
-                <span>System Buses</span>
+                <ArrowRight size={14} className="rtl:rotate-180" />
+                <span>{t('chapters.ch2.busTitle')}</span>
               </span>
               {(cycleStep === 0 || cycleStep === 1) && (
                 <span className="animate-pulse px-1.5 py-0.5 rounded text-[10px] bg-sky-500/20 text-sky-300 font-mono">
-                  ACTIVE
+                  {t('chapters.ch2.active')}
                 </span>
               )}
             </div>
-            <div className="space-y-1 text-[10px] font-mono">
+            <div dir="ltr" className="space-y-1 text-[10px] font-mono text-left">
               <div className="p-1 rounded bg-slate-900 text-sky-300">
                 Addr: {cycleStep === 0 ? '00401000h' : '---'}
               </div>
@@ -284,18 +286,18 @@ END main
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
                 <Cpu size={14} />
-                <span>Control Unit & EIP</span>
+                <span>{t('chapters.ch2.cuTitle')}</span>
               </span>
               {(cycleStep === 2 || cycleStep === 3) && (
                 <span className="animate-pulse px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 font-mono">
-                  ACTIVE
+                  {t('chapters.ch2.active')}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Decodes instruction bytes into micro-operations and advances the EIP pointer.
+              {t('chapters.ch2.cuDesc')}
             </p>
-            <div className="mt-2 text-[10px] font-mono p-1.5 rounded bg-slate-900 text-amber-300 border border-slate-800">
+            <div dir="ltr" className="mt-2 text-[10px] font-mono p-1.5 rounded bg-slate-900 text-amber-300 border border-slate-800 text-left">
               EIP: {cycleStep >= 3 ? '00401003h' : '00401000h'}
             </div>
           </div>
@@ -309,18 +311,18 @@ END main
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
                 <Layers size={14} />
-                <span>ALU & Registers</span>
+                <span>{t('chapters.ch2.aluTitle')}</span>
               </span>
               {cycleStep >= 4 && (
                 <span className="animate-pulse px-1.5 py-0.5 rounded text-[10px] bg-purple-500/20 text-purple-300 font-mono">
-                  ACTIVE
+                  {t('chapters.ch2.active')}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Executes arithmetic/logical operations and updates EFLAGS.
+              {t('chapters.ch2.aluDesc')}
             </p>
-            <div className="mt-2 text-[10px] font-mono p-1.5 rounded bg-slate-900 text-purple-300 border border-slate-800">
+            <div dir="ltr" className="mt-2 text-[10px] font-mono p-1.5 rounded bg-slate-900 text-purple-300 border border-slate-800 text-left">
               EAX: {cycleStep === 5 ? '0000000Ah (10)' : '00000005h (5)'}
             </div>
           </div>
@@ -329,16 +331,16 @@ END main
         {/* Current Step Progression Detail Card */}
         <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-sky-400 font-mono">
-              Step {cycleStep + 1} of 6:{' '}
-              {cycleStep === 0 && 'Fetch (Address Bus)'}
-              {cycleStep === 1 && 'Fetch (Data Bus & Cache Response)'}
-              {cycleStep === 2 && 'Instruction Decode (Control Unit)'}
-              {cycleStep === 3 && 'Increment Instruction Pointer (EIP)'}
-              {cycleStep === 4 && 'Execute in ALU (Arithmetic Logic Unit)'}
-              {cycleStep === 5 && 'Writeback Result to Register & Update EFLAGS'}
+            <span className="text-xs font-bold text-sky-400">
+              {tNodes('chapters.ch2.stepOf6', { step: cycleStep + 1 })}{' '}
+              {cycleStep === 0 && t('chapters.ch2.step0Title')}
+              {cycleStep === 1 && t('chapters.ch2.step1Title')}
+              {cycleStep === 2 && t('chapters.ch2.step2Title')}
+              {cycleStep === 3 && t('chapters.ch2.step3Title')}
+              {cycleStep === 4 && t('chapters.ch2.step4Title')}
+              {cycleStep === 5 && t('chapters.ch2.step5Title')}
             </span>
-            <div className="flex items-center gap-1">
+            <div dir="ltr" className="flex items-center gap-1">
               {[0, 1, 2, 3, 4, 5].map((idx) => (
                 <button
                   key={idx}
@@ -356,12 +358,12 @@ END main
           </div>
 
           <p className="text-xs text-slate-300 leading-relaxed">
-            {cycleStep === 0 && 'The CPU initiates instruction fetch. EIP (00401000h) is placed onto the 32-bit Address Bus, and the READ control signal is asserted on the Control Bus.'}
-            {cycleStep === 1 && 'Memory / L1 Cache locates the instruction bytes (83 C0 05h). The bytes travel back along the 32-bit Data Bus directly into the CPU Instruction Queue (Prefetch buffer).'}
-            {cycleStep === 2 && 'The Control Unit decodes the opcode (83 C0h = ADD r/m32, imm8). It configures the internal ALU datapaths and extracts the immediate constant (+5).'}
-            {cycleStep === 3 && 'The CPU automatically increments EIP by 3 bytes (the length of "add eax, 5"). EIP now holds 00401003h, ready to fetch the next sequential instruction.'}
-            {cycleStep === 4 && 'The ALU executes the addition: current EAX (00000005h) + immediate (00000005h). The temporary ALU latch holds 0000000Ah (10 decimal).'}
-            {cycleStep === 5 && 'The ALU result (0000000Ah) is written back into destination register EAX. The CPU status flags (ZF=0, CF=0, SF=0, OF=0, PF=1) are recorded in EFLAGS.'}
+            {cycleStep === 0 && t('chapters.ch2.step0Desc')}
+            {cycleStep === 1 && t('chapters.ch2.step1Desc')}
+            {cycleStep === 2 && t('chapters.ch2.step2Desc')}
+            {cycleStep === 3 && t('chapters.ch2.step3Desc')}
+            {cycleStep === 4 && t('chapters.ch2.step4Desc')}
+            {cycleStep === 5 && t('chapters.ch2.step5Desc')}
           </p>
 
           {/* Stepper Buttons */}
@@ -371,7 +373,7 @@ END main
               disabled={cycleStep === 0}
               className="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 transition"
             >
-              ← Previous Step
+              {t('chapters.ch2.prevStep')}
             </button>
             <button
               onClick={() => setCycleStep(cycleStep < 5 ? cycleStep + 1 : 0)}
@@ -379,13 +381,13 @@ END main
             >
               {cycleStep < 5 ? (
                 <>
-                  <span>Next Clock Cycle</span>
-                  <ArrowRight size={13} />
+                  <span>{t('chapters.ch2.nextCycle')}</span>
+                  <ArrowRight size={13} className="rtl:rotate-180" />
                 </>
               ) : (
                 <>
                   <RefreshCw size={13} />
-                  <span>Restart Cycle</span>
+                  <span>{t('chapters.ch2.restartCycle')}</span>
                 </>
               )}
             </button>

@@ -5,6 +5,7 @@ import { CPU } from '../cpu';
 import { MemoryManager } from '../memory';
 import { Operand } from '../types';
 import { MEMORY_LAYOUT } from '../constants';
+import { LocalizableError } from '../errors';
 import { DataTransferInstructions } from './dataTransfer';
 
 export class StackInstructions {
@@ -13,7 +14,11 @@ export class StackInstructions {
     const esp = cpu.getRegister('esp');
 
     if (esp - 4 < MEMORY_LAYOUT.STACK_BOTTOM) {
-      throw new Error(`Stack overflow: ESP (${(esp - 4).toString(16)}h) exceeded allocated stack boundary.`);
+      const espHex = `${(esp - 4).toString(16)}h`;
+      throw new LocalizableError(`Stack overflow: ESP (${espHex}) exceeded allocated stack boundary.`, {
+        messageKey: 'engine.errors.stackOverflow',
+        messageParams: { esp: espHex },
+      });
     }
 
     const newEsp = (esp - 4) >>> 0;
@@ -25,7 +30,11 @@ export class StackInstructions {
     const esp = cpu.getRegister('esp');
 
     if (esp >= MEMORY_LAYOUT.STACK_TOP) {
-      throw new Error(`Stack underflow: POP with ESP (${esp.toString(16)}h) at or above top of stack.`);
+      const espHex = `${esp.toString(16)}h`;
+      throw new LocalizableError(`Stack underflow: POP with ESP (${espHex}) at or above top of stack.`, {
+        messageKey: 'engine.errors.stackUnderflow',
+        messageParams: { esp: espHex },
+      });
     }
 
     const val = memory.readDword(esp);
@@ -105,7 +114,9 @@ export class StackInstructions {
   static popRaw(cpu: CPU, memory: MemoryManager): number {
     const esp = cpu.getRegister('esp');
     if (esp >= MEMORY_LAYOUT.STACK_TOP) {
-      throw new Error("Stack underflow in POP operation");
+      throw new LocalizableError('Stack underflow in POP operation', {
+        messageKey: 'engine.errors.stackUnderflowRaw',
+      });
     }
     const val = memory.readDword(esp);
     cpu.setRegister('esp', (esp + 4) >>> 0);

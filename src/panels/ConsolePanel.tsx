@@ -2,14 +2,15 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useCPUStore } from '../store/cpuStore';
-import { useI18n } from '../i18n';
+import { resolveDiagnosticText, useI18n } from '../i18n';
 import { Terminal, Trash2, Send } from 'lucide-react';
 
 export const ConsolePanel: React.FC = () => {
-  const { t, tNodes } = useI18n();
+  const { lang, dir, t, tNodes } = useI18n();
   const consoleOutput = useCPUStore((s) => s.consoleOutput);
   const isWaitingForInput = useCPUStore((s) => s.isWaitingForInput);
   const inputPrompt = useCPUStore((s) => s.inputPrompt);
+  const inputPromptKey = useCPUStore((s) => s.inputPromptKey);
   const inputType = useCPUStore((s) => s.inputType);
   const submitInput = useCPUStore((s) => s.submitInput);
   const clearConsole = useCPUStore((s) => s.clearConsole);
@@ -36,6 +37,7 @@ export const ConsolePanel: React.FC = () => {
   };
 
   const localizedInputType = t(`panels.console.inputTypes.${inputType}`);
+  const displayPrompt = resolveDiagnosticText(lang, inputPrompt, inputPromptKey);
 
   return (
     <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 shadow-lg flex flex-col h-full">
@@ -72,10 +74,11 @@ export const ConsolePanel: React.FC = () => {
 
         {/* Input Prompt when waiting for Read* */}
         {isWaitingForInput && (
-          <form dir="ltr" onSubmit={handleSubmit} className="flex items-center gap-1 mt-2 text-amber-300 font-mono">
-            <span>{inputPrompt}</span>
+          <form dir={inputPromptKey ? dir : 'ltr'} onSubmit={handleSubmit} className="flex items-center gap-1 mt-2 text-amber-300 font-mono">
+            <span className={inputPromptKey ? 'font-sans' : 'font-mono'}>{displayPrompt}</span>
             <input
               ref={inputRef}
+              dir="ltr"
               type="text"
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}

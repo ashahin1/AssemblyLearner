@@ -2,9 +2,52 @@
 
 import { AssemblyError } from './types';
 
+export interface LocalizableOptions {
+  messageKey?: string;
+  messageParams?: Record<string, string | number>;
+  causeKey?: string;
+  causeParams?: Record<string, string | number>;
+  suggestionKey?: string;
+  suggestionParams?: Record<string, string | number>;
+}
+
+export class LocalizableError extends Error {
+  messageKey?: string;
+  messageParams?: Record<string, string | number>;
+  causeKey?: string;
+  causeParams?: Record<string, string | number>;
+  suggestionKey?: string;
+  suggestionParams?: Record<string, string | number>;
+
+  constructor(message: string, loc?: LocalizableOptions) {
+    super(message);
+    this.name = 'LocalizableError';
+    if (loc) {
+      this.messageKey = loc.messageKey;
+      this.messageParams = loc.messageParams;
+      this.causeKey = loc.causeKey;
+      this.causeParams = loc.causeParams;
+      this.suggestionKey = loc.suggestionKey;
+      this.suggestionParams = loc.suggestionParams;
+    }
+  }
+}
+
 export class ErrorEngine {
-  static create(line: number, message: string, suggestion?: string, column?: number): AssemblyError {
-    return { line, column, message, suggestion };
+  static create(
+    line: number,
+    message: string,
+    suggestion?: string,
+    column?: number,
+    loc?: LocalizableOptions
+  ): AssemblyError {
+    return {
+      line,
+      column,
+      message,
+      suggestion,
+      ...(loc ?? {}),
+    };
   }
 
   // Levenshtein distance for fuzzy-matching misspelled symbols/mnemonics

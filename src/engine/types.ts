@@ -113,6 +113,8 @@ export interface FlagDiagnostic {
   oldValue: 0 | 1;
   newValue: 0 | 1;
   reason: string;
+  reasonKey?: string;
+  reasonParams?: Record<string, string | number>;
 }
 
 export interface ExecutionSnapshot {
@@ -130,15 +132,37 @@ export interface ExecutionSnapshot {
 
 export type ExecutionEvent =
   | { type: 'STEP_COMPLETE'; line: number; flagDiagnostics: FlagDiagnostic[] }
-  | { type: 'WAITING_FOR_INPUT'; prompt: string; inputType: 'int' | 'dec' | 'hex' | 'char' | 'string'; maxChars?: number; targetAddr?: number }
+  | {
+      type: 'WAITING_FOR_INPUT';
+      prompt: string;
+      promptKey?: string;
+      inputType: 'int' | 'dec' | 'hex' | 'char' | 'string';
+      maxChars?: number;
+      targetAddr?: number;
+    }
   | { type: 'HALTED'; exitCode?: number }
-  | { type: 'ERROR'; message: string; line?: number; suggestion?: string };
+  | {
+      type: 'ERROR';
+      message: string;
+      messageKey?: string;
+      messageParams?: Record<string, string | number>;
+      line?: number;
+      suggestion?: string;
+      suggestionKey?: string;
+      suggestionParams?: Record<string, string | number>;
+    };
 
 export interface AssemblyError {
   line: number;
   column?: number;
   message: string;
+  messageKey?: string;
+  messageParams?: Record<string, string | number>;
+  causeKey?: string;
+  causeParams?: Record<string, string | number>;
   suggestion?: string;
+  suggestionKey?: string;
+  suggestionParams?: Record<string, string | number>;
 }
 
 export interface InstructionTooltip {

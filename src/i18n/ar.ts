@@ -2,6 +2,11 @@
 // Follows the Standard Arabic Technical Glossary and uses Western ASCII digits (0-9).
 
 import { TranslationSchema } from './types';
+import { arEngine } from './ar/engine';
+import { arHandbook } from './ar/handbook';
+import { arModules } from './ar/modules';
+import { arChapters1to4 } from './ar/chapters1to4';
+import { arChapters5to7 } from './ar/chapters5to7';
 
 export const ar: TranslationSchema = {
   documentTitle: 'COE224: استوديو لغة التجميع',
@@ -349,5 +354,16 @@ export const ar: TranslationSchema = {
       ch7: 'حسابات الأعداد الصحيحة والمنطق',
       ch8: 'معامل تصحيح الأخطاء العملية',
     },
+  },
+  engine: arEngine,
+  handbook: arHandbook,
+  openInPlayground: arModules.openInPlayground,
+  modulesIndex: arModules.modulesIndex,
+  quizUi: arModules.quizUi,
+  examples: arModules.examples,
+  quizzes: arModules.quizzes,
+  chapters: {
+    ...arChapters1to4,
+    ...arChapters5to7,
   },
 };

@@ -6,6 +6,7 @@ import { ArrowLeft, GitBranch, Check, X, Binary, Terminal, RefreshCw } from 'luc
 import { Link } from 'react-router-dom';
 import { FlagEngine } from '../../engine/flags';
 import { ChapterQuiz, QuizQuestion } from '../shared/ChapterQuiz';
+import { useI18n } from '../../i18n';
 
 const ch6Questions: QuizQuestion[] = [
   {
@@ -82,6 +83,7 @@ function traceFSM(input: string) {
 }
 
 export const Ch6Page: React.FC = () => {
+  const { t, tNodes } = useI18n();
   const [opA, setOpA] = useState<number>(10);
   const [opB, setOpB] = useState<number>(20);
 
@@ -103,16 +105,16 @@ export const Ch6Page: React.FC = () => {
 
   // Jump evaluation
   const jumps: Array<{ name: string; type: string; taken: boolean; reason: string }> = [
-    { name: 'JE / JZ', type: 'Equality', taken: zf === 1, reason: 'ZF = 1' },
-    { name: 'JNE / JNZ', type: 'Equality', taken: zf === 0, reason: 'ZF = 0' },
-    { name: 'JA / JNBE', type: 'Unsigned >', taken: cf === 0 && zf === 0, reason: 'CF=0 and ZF=0' },
-    { name: 'JAE / JNB', type: 'Unsigned >=', taken: cf === 0, reason: 'CF=0' },
-    { name: 'JB / JNAE', type: 'Unsigned <', taken: cf === 1, reason: 'CF=1' },
-    { name: 'JBE / JNA', type: 'Unsigned <=', taken: cf === 1 || zf === 1, reason: 'CF=1 or ZF=1' },
-    { name: 'JG / JNLE', type: 'Signed >', taken: zf === 0 && sf === of, reason: 'ZF=0 and SF=OF' },
-    { name: 'JGE / JNL', type: 'Signed >=', taken: sf === of, reason: 'SF=OF' },
-    { name: 'JL / JNGE', type: 'Signed <', taken: sf !== of, reason: 'SF!=OF' },
-    { name: 'JLE / JNG', type: 'Signed <=', taken: zf === 1 || sf !== of, reason: 'ZF=1 or SF!=OF' },
+    { name: 'JE / JZ', type: t('chapters.ch6.jumpTypes.eq'), taken: zf === 1, reason: 'ZF = 1' },
+    { name: 'JNE / JNZ', type: t('chapters.ch6.jumpTypes.eq'), taken: zf === 0, reason: 'ZF = 0' },
+    { name: 'JA / JNBE', type: t('chapters.ch6.jumpTypes.uGt'), taken: cf === 0 && zf === 0, reason: 'CF=0 & ZF=0' },
+    { name: 'JAE / JNB', type: t('chapters.ch6.jumpTypes.uGe'), taken: cf === 0, reason: 'CF=0' },
+    { name: 'JB / JNAE', type: t('chapters.ch6.jumpTypes.uLt'), taken: cf === 1, reason: 'CF=1' },
+    { name: 'JBE / JNA', type: t('chapters.ch6.jumpTypes.uLe'), taken: cf === 1 || zf === 1, reason: 'CF=1 | ZF=1' },
+    { name: 'JG / JNLE', type: t('chapters.ch6.jumpTypes.sGt'), taken: zf === 0 && sf === of, reason: 'ZF=0 & SF=OF' },
+    { name: 'JGE / JNL', type: t('chapters.ch6.jumpTypes.sGe'), taken: sf === of, reason: 'SF=OF' },
+    { name: 'JL / JNGE', type: t('chapters.ch6.jumpTypes.sLt'), taken: sf !== of, reason: 'SF!=OF' },
+    { name: 'JLE / JNG', type: t('chapters.ch6.jumpTypes.sLe'), taken: zf === 1 || sf !== of, reason: 'ZF=1 | SF!=OF' },
   ];
 
   const sampleCode = `INCLUDE Irvine32.inc
@@ -151,14 +153,14 @@ END main
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <Link to="/chapters" className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline mb-2">
-            <ArrowLeft size={13} />
-            <span>Back to All Chapters</span>
+            <ArrowLeft size={13} className="rtl:rotate-180" />
+            <span>{t('chapters.backToChapters')}</span>
           </Link>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>Chapter 6: Conditional Processing & Status Flags</span>
+            <span>{t('chapters.ch6.title')}</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            COE224 • CMP Internal Subtraction, Flag Evaluation, and Signed vs. Unsigned Conditional Jumps
+            {t('chapters.ch6.subtitle')}
           </p>
         </div>
         <OpenInPlayground code={sampleCode} />
@@ -166,12 +168,12 @@ END main
 
       {/* Widget 1: Interactive CMP & Jump Decision Matrix */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
             <GitBranch size={18} />
-            <span>Interactive CMP & Conditional Jump Decision Matrix</span>
+            <span>{t('chapters.ch6.w1Title')}</span>
           </div>
-          <div className="flex items-center gap-4 text-xs font-mono">
+          <div dir="ltr" className="flex items-center gap-4 text-xs font-mono">
             <div className="flex items-center gap-1.5">
               <label className="text-slate-400 font-sans">EAX:</label>
               <input
@@ -194,12 +196,14 @@ END main
         </div>
 
         {/* Flag Bar */}
-        <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 flex items-center justify-around font-mono text-xs">
-          <span className="text-slate-400 font-sans">CMP EAX, EBX results:</span>
-          <span>ZF: <strong className={zf ? 'text-emerald-400' : 'text-slate-500'}>{zf}</strong></span>
-          <span>CF: <strong className={cf ? 'text-amber-400' : 'text-slate-500'}>{cf}</strong></span>
-          <span>SF: <strong className={sf ? 'text-purple-400' : 'text-slate-500'}>{sf}</strong></span>
-          <span>OF: <strong className={of ? 'text-rose-400' : 'text-slate-500'}>{of}</strong></span>
+        <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 flex flex-wrap items-center justify-around gap-2 text-xs">
+          <span className="text-slate-400 font-sans">{tNodes('chapters.ch6.cmpResults')}</span>
+          <div dir="ltr" className="flex items-center gap-4 font-mono">
+            <span>ZF: <strong className={zf ? 'text-emerald-400' : 'text-slate-500'}>{zf}</strong></span>
+            <span>CF: <strong className={cf ? 'text-amber-400' : 'text-slate-500'}>{cf}</strong></span>
+            <span>SF: <strong className={sf ? 'text-purple-400' : 'text-slate-500'}>{sf}</strong></span>
+            <span>OF: <strong className={of ? 'text-rose-400' : 'text-slate-500'}>{of}</strong></span>
+          </div>
         </div>
 
         {/* Jump Decision Table */}
@@ -214,20 +218,20 @@ END main
               }`}
             >
               <div>
-                <div className="font-mono font-bold flex items-center gap-1.5">
-                  <span>{name}</span>
+                <div className="font-bold flex items-center gap-1.5">
+                  <span dir="ltr" className="font-mono">{name}</span>
                   <span className="text-[10px] text-slate-400 font-normal">({type})</span>
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Condition: {reason}</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">{tNodes('chapters.ch6.conditionLabel', { reason })}</div>
               </div>
-              <div className="flex items-center gap-1 font-bold text-xs">
+              <div className="flex items-center gap-1 font-bold text-xs shrink-0">
                 {taken ? (
                   <span className="px-2 py-0.5 rounded bg-emerald-600 text-white flex items-center gap-1">
-                    <Check size={12} /> JUMP TAKEN
+                    <Check size={12} /> {t('chapters.ch6.jumpTaken')}
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-500 flex items-center gap-1">
-                    <X size={12} /> Not Taken
+                    <X size={12} /> {t('chapters.ch6.notTaken')}
                   </span>
                 )}
               </div>
@@ -241,18 +245,18 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-teal-400 font-bold text-sm">
             <Binary size={18} />
-            <span>Bit-Masking Workbench (AND, OR, XOR, TEST Applications)</span>
+            <span>{t('chapters.ch6.w2Title')}</span>
           </div>
-          <span className="text-xs text-slate-400">Kip Irvine Chapter 6 Practical Bit Manipulation</span>
+          <span className="text-xs text-slate-400">{t('chapters.ch6.w2Sub')}</span>
         </div>
 
         {/* Preset Selector */}
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 0, label: "1. Lowercase → Uppercase (AND)" },
-            { id: 1, label: "2. Integer → ASCII '0'-'9' (OR)" },
-            { id: 2, label: "3. Test Even/Odd (TEST)" },
-            { id: 3, label: "4. Symmetric Cipher (XOR)" },
+            { id: 0, label: t('chapters.ch6.p0Label') },
+            { id: 1, label: t('chapters.ch6.p1Label') },
+            { id: 2, label: t('chapters.ch6.p2Label') },
+            { id: 3, label: t('chapters.ch6.p3Label') },
           ].map((p) => (
             <button
               key={p.id}
@@ -260,7 +264,7 @@ END main
                 setMaskPreset(p.id);
                 setCipherToggled(false);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs border transition ${
                 maskPreset === p.id
                   ? 'bg-teal-500/20 border-teal-400 text-teal-300 font-bold'
                   : 'bg-slate-950 border-slate-800 text-slate-400 hover:bg-slate-850'
@@ -277,7 +281,7 @@ END main
           let inputByte = 0x61;
           let maskByte = 0xdf;
           let outputByte = 0x41;
-          let explanation = '';
+          let explanation: React.ReactNode = '';
           let isTest = false;
           let testZF = 0;
 
@@ -286,13 +290,13 @@ END main
             inputByte = 0x61; // 'a'
             maskByte = 0xdf; // 11011111b
             outputByte = (inputByte & maskByte) & 0xff;
-            explanation = "ASCII lowercase letters have Bit 5 set to 1 ('a' = 01100001b). ANDing with 11011111b forces Bit 5 to 0 without affecting any other bits, yielding uppercase 'A' (01000001b = 41h).";
+            explanation = t('chapters.ch6.exp0');
           } else if (maskPreset === 1) {
             instructionText = 'or al, 00110000b     ; Sets Bits 4 & 5 (30h)';
             inputByte = 0x05; // Integer 5
             maskByte = 0x30; // 00110000b
             outputByte = (inputByte | maskByte) & 0xff;
-            explanation = "Any numeric digit 0..9 can be converted directly into its printable ASCII character ('0'..'9') by ORing with 00110000b (30h). Here, 05h becomes 35h ('5').";
+            explanation = t('chapters.ch6.exp1');
           } else if (maskPreset === 2) {
             isTest = true;
             instructionText = 'test al, 00000001b    ; Non-destructive bit test';
@@ -300,14 +304,14 @@ END main
             maskByte = 0x01;
             outputByte = inputByte; // TEST does not alter destination
             testZF = (inputByte & 1) === 0 ? 1 : 0;
-            explanation = `TEST performs an implied AND between AL and 00000001b (checking Bit 0). If Bit 0 is 0, the number is EVEN and ZF=1. If Bit 0 is 1, the number is ODD and ZF=0. Crucially, AL retains its original value (${inputByte})!`;
+            explanation = tNodes('chapters.ch6.exp2', { val: inputByte });
           } else {
             const isEncrypted = cipherToggled;
             inputByte = isEncrypted ? 0x1b : 0x41; // 'A' or cipher byte
             maskByte = 0x5a; // Encryption key
             outputByte = (inputByte ^ maskByte) & 0xff;
             instructionText = `xor al, 5Ah           ; Symmetric encryption key (5Ah)`;
-            explanation = `XOR is self-inverting: (A ⊕ Key) ⊕ Key = A. Applying the same XOR key a second time decrypts the cipher byte back into the original plaintext character!`;
+            explanation = t('chapters.ch6.exp3');
           }
 
           const inBin = inputByte.toString(2).padStart(8, '0');
@@ -315,9 +319,9 @@ END main
           const outBin = outputByte.toString(2).padStart(8, '0');
 
           return (
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4 font-mono text-xs">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4 text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
-                <div className="text-amber-300 font-bold text-sm">{instructionText}</div>
+                <div dir="ltr" className="font-mono text-amber-300 font-bold text-sm text-left">{instructionText}</div>
                 {maskPreset === 2 && (
                   <div className="flex items-center gap-2">
                     <button
@@ -328,7 +332,7 @@ END main
                           : 'bg-slate-900 border-slate-800 text-slate-400'
                       }`}
                     >
-                      Test Even (12)
+                      {t('chapters.ch6.testEvenBtn')}
                     </button>
                     <button
                       onClick={() => setTestOddVal(13)}
@@ -338,7 +342,7 @@ END main
                           : 'bg-slate-900 border-slate-800 text-slate-400'
                       }`}
                     >
-                      Test Odd (13)
+                      {t('chapters.ch6.testOddBtn')}
                     </button>
                   </div>
                 )}
@@ -348,16 +352,16 @@ END main
                     className="flex items-center gap-1.5 px-3 py-1 rounded bg-teal-600 hover:bg-teal-500 text-white font-semibold transition"
                   >
                     <RefreshCw size={12} />
-                    <span>{cipherToggled ? 'Decrypt: XOR 5Ah Again' : 'Encrypt: XOR 5Ah'}</span>
+                    <span>{cipherToggled ? t('chapters.ch6.decryptBtn') : t('chapters.ch6.encryptBtn')}</span>
                   </button>
                 )}
               </div>
 
-              {/* Bit Breakdown Matrix */}
-              <div className="space-y-2">
+              {/* Bit Breakdown Matrix (LTR locked) */}
+              <div dir="ltr" className="space-y-2 font-mono text-left">
                 {/* Input row */}
                 <div className="flex items-center justify-between p-2 rounded bg-slate-900">
-                  <span className="text-slate-400 w-36">Input AL:</span>
+                  <span className="text-slate-400 w-36 font-sans">{t('chapters.ch6.inputAl')}</span>
                   <div className="flex gap-1.5 font-bold text-sky-300">
                     {inBin.split('').map((b, i) => (
                       <span key={i} className="w-6 text-center">{b}</span>
@@ -370,8 +374,8 @@ END main
 
                 {/* Mask row */}
                 <div className="flex items-center justify-between p-2 rounded bg-slate-900">
-                  <span className="text-amber-400 w-36">
-                    {maskPreset === 0 ? 'AND Mask:' : maskPreset === 1 ? 'OR Mask:' : maskPreset === 2 ? 'TEST Mask:' : 'XOR Key:'}
+                  <span className="text-amber-400 w-36 font-sans">
+                    {maskPreset === 0 ? t('chapters.ch6.maskAnd') : maskPreset === 1 ? t('chapters.ch6.maskOr') : maskPreset === 2 ? t('chapters.ch6.maskTest') : t('chapters.ch6.maskXor')}
                   </span>
                   <div className="flex gap-1.5 font-bold text-amber-300">
                     {maskBin.split('').map((b, i) => (
@@ -385,8 +389,8 @@ END main
 
                 {/* Result row */}
                 <div className="flex items-center justify-between p-2 rounded bg-slate-900 border border-teal-500/40">
-                  <span className="text-teal-400 font-bold w-36">
-                    {isTest ? 'AL (Unchanged):' : 'Output AL:'}
+                  <span className="text-teal-400 font-bold w-36 font-sans">
+                    {isTest ? t('chapters.ch6.outUnchanged') : t('chapters.ch6.outChanged')}
                   </span>
                   <div className="flex gap-1.5 font-bold text-teal-300">
                     {outBin.split('').map((b, i) => (
@@ -402,11 +406,11 @@ END main
               {/* Status and Explanation */}
               {isTest && (
                 <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                  <span className="text-slate-300 font-sans">EFLAGS Zero Flag (ZF):</span>
-                  <span className={`px-2 py-0.5 rounded font-bold font-mono ${
+                  <span className="text-slate-300 font-sans">{t('chapters.ch6.eflagsZf')}</span>
+                  <span className={`px-2 py-0.5 rounded font-bold ${
                     testZF === 1 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
                   }`}>
-                    ZF = {testZF} ({testZF === 1 ? 'EVEN NUMBER (Bit 0 was 0)' : 'ODD NUMBER (Bit 0 was 1)'})
+                    <bdi dir="ltr" className="font-mono">ZF = {testZF}</bdi> ({testZF === 1 ? t('chapters.ch6.zfEven') : t('chapters.ch6.zfOdd')})
                   </span>
                 </div>
               )}
@@ -424,14 +428,15 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
             <Terminal size={18} />
-            <span>Finite-State Machine (FSM) Signed Integer Parser</span>
+            <span>{t('chapters.ch6.w3Title')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-400">Presets:</span>
+            <span className="text-xs text-slate-400">{t('chapters.ch6.presets')}</span>
             {['-425', '+12', '999', '--5', '12a'].map((p) => (
               <button
                 key={p}
                 onClick={() => setFsmInput(p)}
+                dir="ltr"
                 className={`px-2 py-0.5 text-xs font-mono rounded border transition ${
                   fsmInput === p
                     ? 'bg-sky-500/20 border-sky-400 text-sky-300 font-bold'
@@ -445,14 +450,15 @@ END main
         </div>
 
         {/* Input Field */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-slate-950 p-4 rounded-lg border border-slate-800 font-mono text-xs">
-          <label className="text-slate-400 font-sans whitespace-nowrap">Input String to Validate:</label>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-slate-950 p-4 rounded-lg border border-slate-800 text-xs">
+          <label className="text-slate-400 font-sans whitespace-nowrap">{t('chapters.ch6.fsmInputLabel')}</label>
           <input
+            dir="ltr"
             type="text"
             value={fsmInput}
             onChange={(e) => setFsmInput(e.target.value)}
-            placeholder="e.g. -425, +12, 100..."
-            className="flex-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-sky-300 text-sm focus:border-sky-500 focus:outline-none"
+            placeholder={t('chapters.ch6.fsmPlaceholder')}
+            className="flex-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-sky-300 font-mono text-sm focus:border-sky-500 focus:outline-none text-left"
           />
         </div>
 
@@ -464,12 +470,12 @@ END main
               ? 'bg-sky-950/40 border-sky-400 shadow-lg shadow-sky-950/50'
               : 'bg-slate-950/60 border-slate-800'
           }`}>
-            <div className="font-mono text-xs font-bold text-sky-400 uppercase">State A (Start)</div>
+            <div className="text-xs font-bold text-sky-400 uppercase">{t('chapters.ch6.stateATitle')}</div>
             <div className="w-12 h-12 mx-auto rounded-full border-2 border-sky-500 flex items-center justify-center font-bold text-lg text-white">
               A
             </div>
             <p className="text-[11px] text-slate-400 leading-tight font-sans">
-              Initial state. Expects leading '+' or '-' (to State B) or digit (to State C).
+              {t('chapters.ch6.stateADesc')}
             </p>
           </div>
 
@@ -479,12 +485,12 @@ END main
               ? 'bg-amber-950/40 border-amber-400 shadow-lg shadow-amber-950/50'
               : 'bg-slate-950/60 border-slate-800'
           }`}>
-            <div className="font-mono text-xs font-bold text-amber-400 uppercase">State B (Sign Seen)</div>
+            <div className="text-xs font-bold text-amber-400 uppercase">{t('chapters.ch6.stateBTitle')}</div>
             <div className="w-12 h-12 mx-auto rounded-full border-2 border-amber-500 flex items-center justify-center font-bold text-lg text-white">
               B
             </div>
             <p className="text-[11px] text-slate-400 leading-tight font-sans">
-              Saw leading sign. MUST be followed by at least one digit (to State C). Non-accepting!
+              {t('chapters.ch6.stateBDesc')}
             </p>
           </div>
 
@@ -494,30 +500,30 @@ END main
               ? 'bg-emerald-950/40 border-emerald-400 shadow-lg shadow-emerald-950/50 ring-2 ring-emerald-500/20'
               : 'bg-slate-950/60 border-slate-800'
           }`}>
-            <div className="font-mono text-xs font-bold text-emerald-400 uppercase">State C (Accepting ✓)</div>
+            <div className="text-xs font-bold text-emerald-400 uppercase">{t('chapters.ch6.stateCTitle')}</div>
             <div className="w-12 h-12 mx-auto rounded-full border-4 border-double border-emerald-400 flex items-center justify-center font-bold text-lg text-emerald-200">
               C
             </div>
             <p className="text-[11px] text-slate-400 leading-tight font-sans">
-              Reading numeric digits. Double circle indicates valid integer acceptance!
+              {t('chapters.ch6.stateCDesc')}
             </p>
           </div>
         </div>
 
         {/* Character Step Trace */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 font-mono text-xs">
+        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-200 font-sans">FSM Transition Trace:</span>
+            <span className="font-bold text-slate-200 font-sans">{t('chapters.ch6.traceTitle')}</span>
             <span className={`px-2.5 py-0.5 rounded text-xs font-bold font-sans ${
               fsmResult.isValid
                 ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
                 : 'bg-rose-500/20 border border-rose-500/40 text-rose-300'
             }`}>
-              {fsmResult.isValid ? 'VALID SIGNED INTEGER' : 'INVALID INTEGER'}
+              {fsmResult.isValid ? t('chapters.ch6.fsmValidBadge') : t('chapters.ch6.fsmInvalidBadge')}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div dir="ltr" className="flex flex-wrap items-center gap-2 pt-1 font-mono">
             {fsmResult.steps.map((step, idx) => (
               <div
                 key={idx}
@@ -534,14 +540,12 @@ END main
 
           <p className="text-xs text-slate-300 font-sans leading-relaxed border-t border-slate-900 pt-2">
             {fsmResult.isValid
-              ? `✓ Input "${fsmInput}" successfully completed all transitions and terminated in accepting State C.`
-              : `✗ Input "${fsmInput}" is not a valid signed integer: ${
-                  fsmResult.finalState === 'ERR'
-                    ? 'Encountered unexpected non-digit character.'
-                    : fsmResult.finalState === 'B'
-                    ? 'Terminated on a sign character without any subsequent numeric digits.'
-                    : 'Input string is empty.'
-                }`}
+              ? tNodes('chapters.ch6.fsmValidDesc', { input: fsmInput })
+              : fsmResult.finalState === 'ERR'
+              ? tNodes('chapters.ch6.fsmErrChar', { input: fsmInput })
+              : fsmResult.finalState === 'B'
+              ? tNodes('chapters.ch6.fsmErrSign', { input: fsmInput })
+              : tNodes('chapters.ch6.fsmErrEmpty', { input: fsmInput })}
           </p>
         </div>
       </div>

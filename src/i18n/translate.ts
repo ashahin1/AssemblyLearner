@@ -84,3 +84,19 @@ export function tNodes(
     return seg;
   });
 }
+
+export function resolveDiagnosticText(
+  lang: AppLanguage,
+  fallbackText: string,
+  key?: string,
+  params?: TranslateParams,
+  causeKey?: string,
+  causeParams?: TranslateParams
+): string {
+  if (!key) return fallbackText;
+  const effectiveParams: TranslateParams = params ? { ...params } : {};
+  if (causeKey) {
+    effectiveParams.detail = translate(lang, causeKey, causeParams);
+  }
+  return translate(lang, key, effectiveParams);
+}

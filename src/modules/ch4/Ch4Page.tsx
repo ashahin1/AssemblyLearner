@@ -5,6 +5,7 @@ import { OpenInPlayground } from '../shared/OpenInPlayground';
 import { ArrowLeft, Binary, HelpCircle, Check, X, Calculator } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChapterQuiz, QuizQuestion } from '../shared/ChapterQuiz';
+import { useI18n } from '../../i18n';
 
 const ch4Questions: QuizQuestion[] = [
   {
@@ -51,6 +52,7 @@ const ARRAY_PRESETS = [
 ];
 
 export const Ch4Page: React.FC = () => {
+  const { t, tNodes } = useI18n();
   const [hexInput, setHexInput] = useState<string>('12345678');
   const [movSrc, setMovSrc] = useState<'reg' | 'mem' | 'imm'>('mem');
   const [movDest, setMovDest] = useState<'reg' | 'mem'>('mem');
@@ -111,14 +113,14 @@ END main
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <Link to="/chapters" className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline mb-2">
-            <ArrowLeft size={13} />
-            <span>Back to All Chapters</span>
+            <ArrowLeft size={13} className="rtl:rotate-180" />
+            <span>{t('chapters.backToChapters')}</span>
           </Link>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>Chapter 4: Data Transfers, Addressing & Little-Endian</span>
+            <span>{t('chapters.ch4.title')}</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            COE224 • MOV, XCHG, PTR, OFFSET, and Little-Endian Memory Visualization
+            {t('chapters.ch4.subtitle')}
           </p>
         </div>
         <OpenInPlayground code={sampleCode} />
@@ -129,11 +131,12 @@ END main
         <div className="flex items-center justify-between border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
             <Binary size={18} />
-            <span>Little-Endian Storage Animator</span>
+            <span>{t('chapters.ch4.w1Title')}</span>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <label className="text-slate-400">32-bit Hex Value:</label>
+            <label className="text-slate-400">{t('chapters.ch4.hex32Label')}</label>
             <input
+              dir="ltr"
               type="text"
               maxLength={8}
               value={hexInput}
@@ -144,37 +147,38 @@ END main
         </div>
 
         {/* Animation Display */}
-        <div className="p-4 rounded-lg bg-slate-950 border border-slate-800 space-y-4 font-mono text-xs">
-          <div className="flex items-center justify-center gap-3">
+        <div className="p-4 rounded-lg bg-slate-950 border border-slate-800 space-y-4 text-xs">
+          <div dir="ltr" className="flex items-center justify-center gap-3 font-mono">
             <span className="text-slate-400 font-sans">DWORD:</span>
             <span className="text-lg font-bold text-amber-300">{cleanHex}h</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-center">
+          <div dir="ltr" className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-center font-mono">
             <div className="p-3 rounded border border-sky-500/40 bg-sky-950/30 space-y-1">
-              <span className="text-[10px] text-slate-400 block font-sans">Address Offset +0 (Lowest)</span>
+              <span className="text-[10px] text-slate-400 block font-sans">{t('chapters.ch4.off0')}</span>
               <span className="text-xl font-bold text-sky-300">{b0}h</span>
-              <span className="text-[10px] text-sky-400 block font-sans">Least Significant Byte</span>
+              <span className="text-[10px] text-sky-400 block font-sans">{t('chapters.ch4.lsbLabel')}</span>
             </div>
             <div className="p-3 rounded border border-teal-500/40 bg-teal-950/30 space-y-1">
-              <span className="text-[10px] text-slate-400 block font-sans">Address Offset +1</span>
+              <span className="text-[10px] text-slate-400 block font-sans">{t('chapters.ch4.off1')}</span>
               <span className="text-xl font-bold text-teal-300">{b1}h</span>
-              <span className="text-[10px] text-teal-400 block font-sans">Byte 1</span>
+              <span className="text-[10px] text-teal-400 block font-sans">{t('chapters.ch4.b1Label')}</span>
             </div>
             <div className="p-3 rounded border border-purple-500/40 bg-purple-950/30 space-y-1">
-              <span className="text-[10px] text-slate-400 block font-sans">Address Offset +2</span>
+              <span className="text-[10px] text-slate-400 block font-sans">{t('chapters.ch4.off2')}</span>
               <span className="text-xl font-bold text-purple-300">{b2}h</span>
-              <span className="text-[10px] text-purple-400 block font-sans">Byte 2</span>
+              <span className="text-[10px] text-purple-400 block font-sans">{t('chapters.ch4.b2Label')}</span>
             </div>
             <div className="p-3 rounded border border-amber-500/40 bg-amber-950/30 space-y-1">
-              <span className="text-[10px] text-slate-400 block font-sans">Address Offset +3 (Highest)</span>
+              <span className="text-[10px] text-slate-400 block font-sans">{t('chapters.ch4.off3')}</span>
               <span className="text-xl font-bold text-amber-300">{b3}h</span>
-              <span className="text-[10px] text-amber-400 block font-sans">Most Significant Byte</span>
+              <span className="text-[10px] text-amber-400 block font-sans">{t('chapters.ch4.msbLabel')}</span>
             </div>
           </div>
 
           <div className="p-2.5 rounded bg-slate-900 border border-slate-800 text-[11px] text-slate-300 font-sans leading-relaxed">
-            💡 <strong>Why Little-Endian?</strong> x86 processors store the <em>least significant byte</em> at the lowest memory address. In memory, <code className="text-amber-300">{cleanHex}h</code> is stored consecutively as <code className="text-sky-300">{b0} {b1} {b2} {b3}</code>.
+            <strong>{t('chapters.ch4.whyLittleEndianTitle')}</strong>{' '}
+            {tNodes('chapters.ch4.whyLittleEndianBody', { hex: cleanHex, bytes: `${b0} ${b1} ${b2} ${b3}` })}
           </div>
         </div>
       </div>
@@ -183,44 +187,44 @@ END main
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
         <div className="flex items-center gap-2 text-amber-400 font-bold text-sm border-b border-slate-800 pb-2">
           <HelpCircle size={18} />
-          <span>MOV Instruction Legality Checker</span>
+          <span>{t('chapters.ch4.w2Title')}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="space-y-3">
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Destination Operand:</label>
+              <label className="block text-slate-400 mb-1 font-medium">{t('chapters.ch4.destLabel')}</label>
               <div className="flex gap-2">
                 {(['reg', 'mem'] as const).map((dest) => (
                   <button
                     key={dest}
                     onClick={() => setMovDest(dest)}
-                    className={`flex-1 py-1.5 rounded border font-mono font-bold transition ${
+                    className={`flex-1 py-1.5 rounded border font-bold transition ${
                       movDest === dest
                         ? 'bg-sky-600 border-sky-400 text-white'
                         : 'bg-slate-950 border-slate-800 text-slate-400'
                     }`}
                   >
-                    {dest === 'reg' ? 'Register (e.g. EAX)' : 'Memory (e.g. myVar)'}
+                    {dest === 'reg' ? t('chapters.ch4.destReg') : t('chapters.ch4.destMem')}
                   </button>
                 ))}
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Source Operand:</label>
+              <label className="block text-slate-400 mb-1 font-medium">{t('chapters.ch4.srcLabel')}</label>
               <div className="flex gap-2">
                 {(['reg', 'mem', 'imm'] as const).map((src) => (
                   <button
                     key={src}
                     onClick={() => setMovSrc(src)}
-                    className={`flex-1 py-1.5 rounded border font-mono font-bold transition ${
+                    className={`flex-1 py-1.5 rounded border font-bold transition ${
                       movSrc === src
                         ? 'bg-sky-600 border-sky-400 text-white'
                         : 'bg-slate-950 border-slate-800 text-slate-400'
                     }`}
                   >
-                    {src === 'reg' ? 'Register' : src === 'mem' ? 'Memory' : 'Immediate (10h)'}
+                    {src === 'reg' ? t('chapters.ch4.srcReg') : src === 'mem' ? t('chapters.ch4.srcMem') : t('chapters.ch4.srcImm')}
                   </button>
                 ))}
               </div>
@@ -235,12 +239,12 @@ END main
           }`}>
             <div className="flex items-center gap-2 font-bold text-sm">
               {isMovValid ? <Check size={18} className="text-emerald-400" /> : <X size={18} className="text-rose-400" />}
-              <span>{isMovValid ? 'Valid MOV Combination ✓' : 'ILLEGAL INSTRUCTION ✗'}</span>
+              <span>{isMovValid ? t('chapters.ch4.movValidTitle') : t('chapters.ch4.movIllegalTitle')}</span>
             </div>
             <p className="text-[11px] leading-relaxed">
               {isMovValid
-                ? `MOV ${movDest}, ${movSrc} is fully supported by the x86 CPU architecture.`
-                : 'x86 processors CANNOT move directly from memory to memory! You must load into an intermediate register first: mov eax, memSource then mov memDest, eax.'}
+                ? tNodes('chapters.ch4.movValidDesc', { dest: movDest, src: movSrc })
+                : t('chapters.ch4.movIllegalDesc')}
             </p>
           </div>
         </div>
@@ -251,10 +255,10 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-purple-400 font-bold text-sm">
             <Binary size={18} />
-            <span>MOVZX vs. MOVSX (Zero-Extension vs. Sign-Extension)</span>
+            <span>{t('chapters.ch4.w3Title')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-400">Presets:</span>
+            <span className="text-xs text-slate-400">{t('chapters.ch4.presets')}</span>
             {[
               { label: '80h (-128 / +128)', hex: '80' },
               { label: '7Fh (+127)', hex: '7F' },
@@ -264,6 +268,7 @@ END main
               <button
                 key={p.hex}
                 onClick={() => setExtInputHex(p.hex)}
+                dir="ltr"
                 className={`px-2 py-1 text-xs font-mono rounded border transition ${
                   extInputHex.toUpperCase() === p.hex
                     ? 'bg-purple-500/20 border-purple-400 text-purple-300 font-bold'
@@ -279,30 +284,31 @@ END main
         {/* Source Byte Card */}
         <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="text-slate-400 font-sans">Source 8-bit Register (BL):</span>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-slate-400 font-sans">{t('chapters.ch4.srcByteLabel')}</span>
               <input
+                dir="ltr"
                 type="text"
                 maxLength={2}
                 value={extInputHex}
                 onChange={(e) => setExtInputHex(e.target.value.replace(/[^0-9a-fA-F]/g, ''))}
-                className="w-16 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-purple-300 text-center font-bold"
+                className="w-16 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-purple-300 font-mono text-center font-bold"
               />
-              <span className="text-purple-400 font-bold">h</span>
+              <span className="text-purple-400 font-mono font-bold">h</span>
             </div>
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="text-slate-400 font-sans">Sign Bit (Bit 7):</span>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-slate-400 font-sans">{t('chapters.ch4.signBitLabel')}</span>
               <span className={`px-2 py-0.5 rounded font-bold ${
                 isNegative
                   ? 'bg-rose-500/20 border border-rose-500/40 text-rose-300'
                   : 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
               }`}>
-                {isNegative ? '1 (NEGATIVE)' : '0 (POSITIVE / ZERO)'}
+                {isNegative ? t('chapters.ch4.signNeg') : t('chapters.ch4.signPos')}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-1.5 py-2 font-mono">
+          <div dir="ltr" className="flex items-center justify-center gap-1.5 py-2 font-mono">
             {bin8.split('').map((bit, idx) => {
               const isBit7 = idx === 0;
               return (
@@ -328,38 +334,41 @@ END main
           {/* MOVZX */}
           <div className="p-4 rounded-xl border border-sky-500/30 bg-sky-950/10 space-y-3">
             <div className="flex items-center justify-between border-b border-sky-500/20 pb-2">
-              <span className="font-mono text-sm font-bold text-sky-400">
+              <span dir="ltr" className="font-mono text-sm font-bold text-sky-400">
                 MOVZX EAX, BL
               </span>
-              <span className="text-[11px] text-sky-300 font-sans font-semibold">Zero-Extension</span>
+              <span className="text-[11px] text-sky-300 font-sans font-semibold">{t('chapters.ch4.zeroExtBadge')}</span>
             </div>
-            <div className="font-mono text-center space-y-1">
-              <div className="text-xl font-bold text-sky-300">{movzxHex}</div>
+            <div className="text-center space-y-1">
+              <div dir="ltr" className="font-mono text-xl font-bold text-sky-300">{movzxHex}</div>
               <div className="text-xs text-slate-400">
-                Decimal: <span className="text-sky-300 font-bold">{byteVal}</span> (Unsigned)
+                {tNodes('chapters.ch4.decUnsigned', { val: byteVal })}
               </div>
             </div>
             <div className="text-xs text-slate-300 leading-relaxed font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
-              Fills the upper 24 bits with <strong className="text-sky-300 font-mono">000000h</strong>, regardless of the sign bit. Used for copying unsigned variables into larger registers.
+              {t('chapters.ch4.movzxDesc')}
             </div>
           </div>
 
           {/* MOVSX */}
           <div className="p-4 rounded-xl border border-purple-500/30 bg-purple-950/10 space-y-3">
             <div className="flex items-center justify-between border-b border-purple-500/20 pb-2">
-              <span className="font-mono text-sm font-bold text-purple-400">
+              <span dir="ltr" className="font-mono text-sm font-bold text-purple-400">
                 MOVSX EAX, BL
               </span>
-              <span className="text-[11px] text-purple-300 font-sans font-semibold">Sign-Extension</span>
+              <span className="text-[11px] text-purple-300 font-sans font-semibold">{t('chapters.ch4.signExtBadge')}</span>
             </div>
-            <div className="font-mono text-center space-y-1">
-              <div className="text-xl font-bold text-purple-300">{movsxHex}</div>
+            <div className="text-center space-y-1">
+              <div dir="ltr" className="font-mono text-xl font-bold text-purple-300">{movsxHex}</div>
               <div className="text-xs text-slate-400">
-                Decimal: <span className={`font-bold ${signedDec < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>{signedDec}</span> (Signed)
+                {tNodes('chapters.ch4.decSigned', { val: signedDec })}
               </div>
             </div>
             <div className="text-xs text-slate-300 leading-relaxed font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
-              Copies the highest bit (<strong className={isNegative ? 'text-rose-400 font-mono' : 'text-emerald-400 font-mono'}>Bit 7 = {isNegative ? '1' : '0'}</strong>) across the upper 24 bits (<span className="font-mono font-semibold">{isNegative ? 'FFFFFFh' : '000000h'}</span>). Preserves negative values!
+              {tNodes('chapters.ch4.movsxDesc', {
+                bit: isNegative ? '1' : '0',
+                upperHex: isNegative ? 'FFFFFFh' : '000000h',
+              })}
             </div>
           </div>
         </div>
@@ -370,13 +379,13 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-teal-400 font-bold text-sm">
             <Calculator size={18} />
-            <span>Array Operator Lab (TYPE, LENGTHOF, SIZEOF & Memory Offsets)</span>
+            <span>{t('chapters.ch4.w4Title')}</span>
           </div>
-          <span className="text-xs text-slate-400">Select an array definition:</span>
+          <span className="text-xs text-slate-400">{t('chapters.ch4.selectArray')}</span>
         </div>
 
         {/* Array Presets */}
-        <div className="flex flex-wrap gap-2">
+        <div dir="ltr" className="flex flex-wrap gap-2">
           {ARRAY_PRESETS.map((arr, idx) => (
             <button
               key={arr.name}
@@ -394,43 +403,43 @@ END main
 
         {/* Operator Values */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 font-mono text-center">
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">
+          <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-center">
+            <span dir="ltr" className="font-mono text-[10px] text-slate-400 uppercase tracking-wider block mb-1">
               TYPE {currentArr.name}
             </span>
-            <span className="text-2xl font-bold text-teal-400">{currentArr.typeBytes}</span>
+            <span dir="ltr" className="font-mono text-2xl font-bold text-teal-400">{currentArr.typeBytes}</span>
             <span className="text-[11px] text-slate-400 block mt-1">
-              Bytes per element ({currentArr.typeName})
+              {tNodes('chapters.ch4.bytesPerElem', { type: currentArr.typeName })}
             </span>
           </div>
 
-          <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 font-mono text-center">
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">
+          <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-center">
+            <span dir="ltr" className="font-mono text-[10px] text-slate-400 uppercase tracking-wider block mb-1">
               LENGTHOF {currentArr.name}
             </span>
-            <span className="text-2xl font-bold text-sky-400">{currentArr.length}</span>
-            <span className="text-[11px] text-slate-400 block mt-1">Total elements</span>
+            <span dir="ltr" className="font-mono text-2xl font-bold text-sky-400">{currentArr.length}</span>
+            <span className="text-[11px] text-slate-400 block mt-1">{t('chapters.ch4.totalElements')}</span>
           </div>
 
-          <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 font-mono text-center">
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">
+          <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-center">
+            <span dir="ltr" className="font-mono text-[10px] text-slate-400 uppercase tracking-wider block mb-1">
               SIZEOF {currentArr.name}
             </span>
-            <span className="text-2xl font-bold text-amber-400">{totalBytes}</span>
+            <span dir="ltr" className="font-mono text-2xl font-bold text-amber-400">{totalBytes}</span>
             <span className="text-[11px] text-slate-400 block mt-1">
-              Total bytes ({currentArr.length} × {currentArr.typeBytes})
+              {tNodes('chapters.ch4.totalBytes', { len: currentArr.length, typeBytes: currentArr.typeBytes })}
             </span>
           </div>
         </div>
 
         {/* Memory Strip & Offset Addressing Lesson */}
-        <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 font-mono text-xs">
+        <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 text-xs">
           <div className="flex items-center justify-between text-slate-400 font-sans">
-            <span className="font-semibold text-slate-200">Memory Offset Layout:</span>
-            <span>Index 0 to {Math.min(currentArr.length - 1, 5)}</span>
+            <span className="font-semibold text-slate-200">{t('chapters.ch4.memOffsetLayout')}</span>
+            <span>{tNodes('chapters.ch4.indexRange', { max: Math.min(currentArr.length - 1, 5) })}</span>
           </div>
 
-          <div className="overflow-x-auto pb-1">
+          <div dir="ltr" className="overflow-x-auto pb-1 font-mono">
             <div className="flex items-center gap-2 min-w-max">
               {Array.from({ length: Math.min(currentArr.length, 6) }).map((_, i) => {
                 const offset = i * currentArr.typeBytes;
@@ -440,7 +449,7 @@ END main
                       [{currentArr.name} + {offset}]
                     </span>
                     <div className="px-3 py-2 rounded bg-slate-900 border border-teal-500/40 text-teal-300 font-bold text-center">
-                      Elem [{i}]
+                      {t('chapters.ch4.elemLabel', { idx: i })}
                       <div className="text-[9px] text-slate-500 font-normal mt-0.5">
                         +{offset} .. +{offset + currentArr.typeBytes - 1}
                       </div>
@@ -449,15 +458,15 @@ END main
                 );
               })}
               {currentArr.length > 6 && (
-                <div className="text-slate-600 text-xs px-2 font-mono">
-                  ... ({currentArr.length - 6} more elements)
+                <div className="text-slate-600 text-xs px-2 font-sans">
+                  {tNodes('chapters.ch4.moreElems', { count: currentArr.length - 6 })}
                 </div>
               )}
             </div>
           </div>
 
           <div className="text-[11px] text-slate-300 font-sans leading-relaxed bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-            ⚠️ <strong>Common Exam Mistake:</strong> To access the second element of a <code className="text-teal-300 font-mono">DWORD</code> array, you must write <code className="text-amber-300 font-mono">mov eax, [arrD + 4]</code> (or <code className="text-amber-300 font-mono">[esi + TYPE arrD]</code>), <strong>NOT</strong> <code className="text-rose-400 font-mono">[arrD + 1]</code> which would read unaligned bytes across elements!
+            <strong>{t('chapters.ch4.examMistakeTitle')}</strong> {tNodes('chapters.ch4.examMistakeBody')}
           </div>
         </div>
       </div>

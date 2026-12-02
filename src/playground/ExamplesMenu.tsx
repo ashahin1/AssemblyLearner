@@ -13,7 +13,7 @@ interface ExamplesMenuProps {
 }
 
 export const ExamplesMenu: React.FC<ExamplesMenuProps> = ({ isOpen, onClose, onSelectExample }) => {
-  const { t, tNodes } = useI18n();
+  const { dict, t, tNodes } = useI18n();
   if (!isOpen) return null;
 
   // Group by chapter (3..7 are textbook chapters, 8 is Fix-the-Bug Challenges)
@@ -75,31 +75,34 @@ export const ExamplesMenu: React.FC<ExamplesMenuProps> = ({ isOpen, onClose, onS
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {examples.map((ex) => (
-                    <div
-                      key={ex.id}
-                      onClick={() => {
-                        onSelectExample(ex);
-                        onClose();
-                      }}
-                      className={`p-2.5 rounded-lg border transition group cursor-pointer ${
-                        ch === 8
-                          ? 'border-amber-500/30 hover:border-amber-400 bg-amber-950/10 hover:bg-amber-950/30'
-                          : 'border-slate-800 hover:border-sky-500/50 bg-slate-950/70 hover:bg-sky-950/20'
-                      }`}
-                    >
-                      <div className={`font-bold transition text-[12px] mb-1 ${
-                        ch === 8
-                          ? 'text-amber-300 group-hover:text-amber-200'
-                          : 'text-slate-200 group-hover:text-sky-300'
-                      }`}>
-                        {ex.title}
+                  {examples.map((ex) => {
+                    const meta = (dict.examples as Record<string, { title: string; description: string }>)[ex.id];
+                    return (
+                      <div
+                        key={ex.id}
+                        onClick={() => {
+                          onSelectExample(ex);
+                          onClose();
+                        }}
+                        className={`p-2.5 rounded-lg border transition group cursor-pointer ${
+                          ch === 8
+                            ? 'border-amber-500/30 hover:border-amber-400 bg-amber-950/10 hover:bg-amber-950/30'
+                            : 'border-slate-800 hover:border-sky-500/50 bg-slate-950/70 hover:bg-sky-950/20'
+                        }`}
+                      >
+                        <div className={`font-bold transition text-[12px] mb-1 ${
+                          ch === 8
+                            ? 'text-amber-300 group-hover:text-amber-200'
+                            : 'text-slate-200 group-hover:text-sky-300'
+                        }`}>
+                          {meta ? meta.title : ex.title}
+                        </div>
+                        <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
+                          {meta ? meta.description : ex.description}
+                        </p>
                       </div>
-                      <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
-                        {ex.description}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );

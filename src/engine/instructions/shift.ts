@@ -104,6 +104,8 @@ export class ShiftInstructions {
         oldValue: oldFlags.CF,
         newValue: cf,
         reason: `CF=${cf}: Last bit shifted out of operand was ${cf}.`,
+        reasonKey: 'engine.flags.shiftCf',
+        reasonParams: { val: cf },
       },
     ];
 
@@ -113,6 +115,8 @@ export class ShiftInstructions {
         oldValue: oldFlags.OF,
         newValue: of,
         reason: `OF=${of}: Overflow flag for single-bit ${type}.`,
+        reasonKey: 'engine.flags.shiftOf',
+        reasonParams: { val: of, op: type },
       });
     }
 
@@ -122,6 +126,7 @@ export class ShiftInstructions {
         oldValue: oldFlags.ZF,
         newValue: zf,
         reason: `ZF=${zf}: Shift result is ${zf === 1 ? 'zero' : 'non-zero'}.`,
+        reasonKey: zf === 1 ? 'engine.flags.shiftZfSet' : 'engine.flags.shiftZfCleared',
       });
     }
 
@@ -131,6 +136,8 @@ export class ShiftInstructions {
         oldValue: oldFlags.SF,
         newValue: sf,
         reason: `SF=${sf}: Most significant bit of shift result is ${sf}.`,
+        reasonKey: 'engine.flags.shiftSf',
+        reasonParams: { val: sf },
       });
     }
 

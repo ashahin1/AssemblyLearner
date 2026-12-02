@@ -5,6 +5,7 @@ import { OpenInPlayground } from '../shared/OpenInPlayground';
 import { ArrowLeft, Layers, ArrowDown, RefreshCw, Repeat, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChapterQuiz, QuizQuestion } from '../shared/ChapterQuiz';
+import { useI18n } from '../../i18n';
 
 const ch5Questions: QuizQuestion[] = [
   {
@@ -58,6 +59,7 @@ const ch5Questions: QuizQuestion[] = [
 ];
 
 export const Ch5Page: React.FC = () => {
+  const { t, tNodes } = useI18n();
   const [stack, setStack] = useState<number[]>([0x00000000, 0x00000000]);
   const [espOffset, setEspOffset] = useState<number>(0); // 0 = empty stack, negative = pushed
   const [poppedVal, setPoppedVal] = useState<number | null>(null);
@@ -144,14 +146,14 @@ END main
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <Link to="/chapters" className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline mb-2">
-            <ArrowLeft size={13} />
-            <span>Back to All Chapters</span>
+            <ArrowLeft size={13} className="rtl:rotate-180" />
+            <span>{t('chapters.backToChapters')}</span>
           </Link>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>Chapter 5: Procedures & Stack Architecture</span>
+            <span>{t('chapters.ch5.title')}</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            COE224 • LIFO Stack Mechanism (PUSH / POP), ESP Pointer, and CALL / RET Frames
+            {t('chapters.ch5.subtitle')}
           </p>
         </div>
         <OpenInPlayground code={sampleCode} />
@@ -159,30 +161,30 @@ END main
 
       {/* Widget 1: Interactive Stack Column */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
             <Layers size={18} />
-            <span>Interactive Stack Frame Simulator</span>
+            <span>{t('chapters.ch5.w1Title')}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => pushVal(Math.floor(Math.random() * 0xffff))}
               className="px-3 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition"
             >
-              + PUSH Random
+              {t('chapters.ch5.pushRandom')}
             </button>
             <button
               onClick={() => pushVal(0x10)}
               className="px-3 py-1 rounded bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition"
             >
-              + PUSH 10h
+              {t('chapters.ch5.push10h')}
             </button>
             <button
               onClick={popVal}
               disabled={stack.length === 0}
               className="px-3 py-1 rounded bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white text-xs font-semibold transition"
             >
-              − POP
+              {t('chapters.ch5.popBtn')}
             </button>
             <button
               onClick={resetStack}
@@ -193,18 +195,18 @@ END main
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start font-mono text-xs">
-          {/* Stack Visualizer */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start text-xs">
+          {/* Stack Visualizer (LTR locked for addresses and pointers) */}
           <div className="md:col-span-7 bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
             <div className="flex items-center justify-between text-[11px] text-slate-400 font-sans pb-1 border-b border-slate-800">
               <span className="flex items-center gap-1">
                 <ArrowDown size={12} className="text-amber-400" />
-                <span>Memory Grows Downward</span>
+                <span>{t('chapters.ch5.growsDown')}</span>
               </span>
-              <span>ESP: {currentEsp.toString(16).toUpperCase()}h</span>
+              <span dir="ltr" className="font-mono">ESP: {currentEsp.toString(16).toUpperCase()}h</span>
             </div>
 
-            <div className="space-y-1.5 py-2">
+            <div dir="ltr" className="space-y-1.5 py-2 font-mono">
               {stack.map((val, idx) => {
                 const isEsp = idx === 0;
                 const slotAddr = baseAddress - (stack.length - idx) * 4;
@@ -240,30 +242,30 @@ END main
           {/* Explanation & Popped value */}
           <div className="md:col-span-5 space-y-4 font-sans text-xs">
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-              <span className="font-bold text-slate-300 block">Last Action Result:</span>
+              <span className="font-bold text-slate-300 block">{t('chapters.ch5.lastAction')}</span>
               {poppedVal !== null ? (
-                <div className="text-emerald-400 font-mono text-sm font-bold">
-                  Popped value: {poppedVal.toString(16).toUpperCase().padStart(8, '0')}h (ESP += 4)
+                <div className="text-emerald-400 text-sm font-bold">
+                  {tNodes('chapters.ch5.poppedMsg', { hex: `${poppedVal.toString(16).toUpperCase().padStart(8, '0')}h` })}
                 </div>
               ) : (
                 <div className="text-slate-400 text-xs italic">
-                  Push a value to decrement ESP by 4, or POP to retrieve.
+                  {t('chapters.ch5.emptyActionMsg')}
                 </div>
               )}
             </div>
 
             <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1.5 text-slate-300 text-[11px] leading-relaxed">
-              <p className="font-semibold text-amber-300">💡 Exam Concept: CALL and RET</p>
-              <p>
-                When <code className="text-sky-300">CALL MyProc</code> executes, the CPU automatically executes:
-              </p>
-              <ol className="list-decimal pl-4 space-y-1 text-slate-400">
-                <li><code className="text-white">push EIP</code> (stores return address of next instruction)</li>
-                <li><code className="text-white">jmp MyProc</code> (jumps to procedure)</li>
+              <p className="font-semibold text-amber-300">{t('chapters.ch5.examCallTitle')}</p>
+              <p>{t('chapters.ch5.examCallIntro')}</p>
+              <ol className="list-decimal ps-4 space-y-1 text-slate-400">
+                <li>
+                  <code dir="ltr" className="font-mono text-white">push EIP</code> ({t('chapters.ch5.examCallStep1')})
+                </li>
+                <li>
+                  <code dir="ltr" className="font-mono text-white">jmp MyProc</code> ({t('chapters.ch5.examCallStep2')})
+                </li>
               </ol>
-              <p>
-                When <code className="text-sky-300">RET</code> executes, it pops the return address off the stack back into EIP!
-              </p>
+              <p>{t('chapters.ch5.examCallRet')}</p>
             </div>
           </div>
         </div>
@@ -274,9 +276,9 @@ END main
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm">
             <Repeat size={18} />
-            <span>String Reversal Stack Animator & "PROC USES" Safety Demo</span>
+            <span>{t('chapters.ch5.w2Title')}</span>
           </div>
-          <span className="text-xs text-slate-400">Kip Irvine Chapter 5 Case Studies</span>
+          <span className="text-xs text-slate-400">{t('chapters.ch5.w2Sub')}</span>
         </div>
 
         {/* Part 1: String Reversal Stepper */}
@@ -284,9 +286,10 @@ END main
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-300 uppercase tracking-wide">
-                1. Reversing a String via LIFO Stack:
+                {t('chapters.ch5.part1Title')}
               </span>
               <input
+                dir="ltr"
                 type="text"
                 maxLength={6}
                 value={revInput}
@@ -304,23 +307,25 @@ END main
                 disabled={clampedStep === 0}
                 className="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200"
               >
-                ← Back
+                {t('chapters.ch5.backBtn')}
               </button>
               <button
                 onClick={() => setRevStep(clampedStep < maxRevSteps ? clampedStep + 1 : 0)}
                 className="px-3 py-1 text-xs rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition"
               >
-                {clampedStep < maxRevSteps ? `Next Step (${clampedStep + 1}/${maxRevSteps}) →` : 'Reset Stepper'}
+                {clampedStep < maxRevSteps
+                  ? tNodes('chapters.ch5.nextStep', { next: clampedStep + 1, max: maxRevSteps })
+                  : t('chapters.ch5.resetStepper')}
               </button>
             </div>
           </div>
 
           {/* Stepper Visualisation Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             {/* Source String */}
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
-              <span className="text-slate-400 block text-[11px] font-sans">Source Characters:</span>
-              <div className="flex gap-1.5 justify-center">
+              <span className="text-slate-400 block text-[11px] font-sans">{t('chapters.ch5.srcChars')}</span>
+              <div dir="ltr" className="flex gap-1.5 justify-center font-mono">
                 {cleanStr.split('').map((char, i) => {
                   const isPushed = clampedStep > i;
                   const isCurrent = clampedStep === i + 1;
@@ -341,16 +346,16 @@ END main
                 })}
               </div>
               <span className="text-[10px] text-slate-500 text-center block font-sans">
-                {clampedStep <= n ? `PUSHING chars 0..${clampedStep}` : 'All chars pushed onto stack'}
+                {clampedStep <= n ? tNodes('chapters.ch5.pushingChars', { step: clampedStep }) : t('chapters.ch5.allPushed')}
               </span>
             </div>
 
             {/* Stack Visualizer */}
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
-              <span className="text-slate-400 block text-[11px] font-sans">Runtime Stack (LIFO):</span>
-              <div className="flex flex-col-reverse gap-1 items-center min-h-[90px] justify-start py-1">
+              <span className="text-slate-400 block text-[11px] font-sans">{t('chapters.ch5.runtimeStack')}</span>
+              <div dir="ltr" className="flex flex-col-reverse gap-1 items-center min-h-[90px] justify-start py-1 font-mono">
                 {currentRevStack.length === 0 ? (
-                  <span className="text-slate-600 italic text-[11px] font-sans my-auto">(Stack empty)</span>
+                  <span className="text-slate-600 italic text-[11px] font-sans my-auto">{t('chapters.ch5.stackEmpty')}</span>
                 ) : (
                   currentRevStack.map((char, idx) => (
                     <div
@@ -369,8 +374,8 @@ END main
 
             {/* Output String */}
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
-              <span className="text-slate-400 block text-[11px] font-sans">Popped / Reversed Output:</span>
-              <div className="flex gap-1.5 justify-center">
+              <span className="text-slate-400 block text-[11px] font-sans">{t('chapters.ch5.poppedOutput')}</span>
+              <div dir="ltr" className="flex gap-1.5 justify-center font-mono">
                 {cleanStr.split('').map((_, i) => {
                   const char = currentOutputStr[i];
                   return (
@@ -388,7 +393,7 @@ END main
                 })}
               </div>
               <span className="text-[10px] text-slate-500 text-center block font-sans">
-                {clampedStep > n ? `POPPING in reverse order!` : 'Waiting for POP phase...'}
+                {clampedStep > n ? t('chapters.ch5.poppingReverse') : t('chapters.ch5.waitingPop')}
               </span>
             </div>
           </div>
@@ -400,28 +405,28 @@ END main
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-400" />
               <span className="text-xs font-bold text-slate-200 uppercase tracking-wide">
-                2. The "Corrupted ECX Loop Counter" Trap & PROC USES:
+                {t('chapters.ch5.part2Title')}
               </span>
             </div>
             <button
               onClick={() => setUsesEcxEnabled(!usesEcxEnabled)}
-              className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition border ${
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition border ${
                 usesEcxEnabled
                   ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
                   : 'bg-rose-500/20 border-rose-400 text-rose-300'
               }`}
             >
-              Mode: {usesEcxEnabled ? 'SAFE: PROC USES ecx' : 'BUG: Normal PROC (No USES)'}
+              {usesEcxEnabled ? t('chapters.ch5.modeSafe') : t('chapters.ch5.modeBug')}
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             {/* Outer Caller */}
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-1.5">
               <span className="text-sky-400 font-bold block font-sans text-[11px]">
-                Caller in main:
+                {t('chapters.ch5.callerMain')}
               </span>
-              <pre className="text-slate-300 leading-relaxed text-[11px]">
+              <pre dir="ltr" className="font-mono text-slate-300 leading-relaxed text-[11px] text-left overflow-x-auto">
 {`mov ecx, 3          ; Outer loop count = 3
 OuterLoop:
     call InnerProc  ; calls subroutine
@@ -436,12 +441,12 @@ OuterLoop:
                 : 'bg-rose-950/20 border-rose-500/40 text-rose-200'
             }`}>
               <span className="font-bold block font-sans text-[11px] flex items-center justify-between">
-                <span>{usesEcxEnabled ? 'InnerProc with USES ecx:' : 'InnerProc without USES:'}</span>
+                <span>{usesEcxEnabled ? t('chapters.ch5.innerSafeTitle') : t('chapters.ch5.innerBugTitle')}</span>
                 <span className="text-[10px] uppercase font-bold">
-                  {usesEcxEnabled ? 'SAFE' : 'INFINITE LOOP TRAP'}
+                  {usesEcxEnabled ? t('chapters.ch5.safeBadge') : t('chapters.ch5.trapBadge')}
                 </span>
               </span>
-              <pre className="text-slate-300 leading-relaxed text-[11px]">
+              <pre dir="ltr" className="font-mono text-slate-300 leading-relaxed text-[11px] text-left overflow-x-auto">
 {usesEcxEnabled ? (
 `InnerProc PROC USES ecx
     ; MASM auto generates: push ecx
@@ -468,11 +473,11 @@ InnerProc ENDP      ; main's loop decrements 0 -> FFFFFFFFh!`
           }`}>
             {usesEcxEnabled ? (
               <p>
-                ✓ <strong>Protected:</strong> Because <code className="font-mono font-bold">PROC USES ecx</code> was specified, the assembler preserved the caller's <code className="font-mono">ECX = 3</code> on the stack and popped it before returning. The outer loop executes exactly 3 times as intended.
+                <strong>{t('chapters.ch5.protectedPrefix')}</strong> {t('chapters.ch5.protectedText')}
               </p>
             ) : (
               <p>
-                ⚠️ <strong>Fatal Bug:</strong> Without preserving <code className="font-mono">ECX</code>, <code className="font-mono">InnerProc</code> returns with <code className="font-mono">ECX = 0</code>. When <code className="font-mono">main</code> executes <code className="font-mono">loop OuterLoop</code>, it decrements <code className="font-mono">ECX</code> from <code className="font-mono">0</code> to <code className="font-mono">FFFFFFFFh</code> (4,294,967,295)! The program enters a nearly endless loop and hangs.
+                <strong>{t('chapters.ch5.fatalPrefix')}</strong> {t('chapters.ch5.fatalText')}
               </p>
             )}
           </div>

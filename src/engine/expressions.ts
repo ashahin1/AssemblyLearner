@@ -1,6 +1,7 @@
 // COE224: Assembly Language Studio - Constant Expression Evaluator
 
 import { SymbolEntry } from './types';
+import { LocalizableError } from './errors';
 
 export class ExpressionEvaluator {
   /**
@@ -14,7 +15,11 @@ export class ExpressionEvaluator {
     let index = 0;
 
     const parsePrimary = (): number => {
-      if (index >= tokens.length) throw new Error('Unexpected end of expression');
+      if (index >= tokens.length) {
+        throw new LocalizableError('Unexpected end of expression', {
+          messageKey: 'engine.errors.exprUnexpectedEnd',
+        });
+      }
 
       const token = tokens[index++];
       const lower = token.toLowerCase();
@@ -36,7 +41,12 @@ export class ExpressionEvaluator {
       if (lower === 'offset') {
         const symToken = tokens[index++];
         const sym = symbols.get(symToken.toLowerCase());
-        if (!sym) throw new Error(`Undefined symbol '${symToken}' in OFFSET expression`);
+        if (!sym) {
+          throw new LocalizableError(`Undefined symbol '${symToken}' in OFFSET expression`, {
+            messageKey: 'engine.errors.exprUndefinedOffset',
+            messageParams: { symbol: symToken },
+          });
+        }
         return sym.address;
       }
 
@@ -47,21 +57,36 @@ export class ExpressionEvaluator {
         if (lowerSym === 'word' || lowerSym === 'sword') return 2;
         if (lowerSym === 'dword' || lowerSym === 'sdword' || lowerSym === 'real4') return 4;
         const sym = symbols.get(lowerSym);
-        if (!sym || !sym.dataType) throw new Error(`Unknown type or symbol '${symToken}' in TYPE expression`);
+        if (!sym || !sym.dataType) {
+          throw new LocalizableError(`Unknown type or symbol '${symToken}' in TYPE expression`, {
+            messageKey: 'engine.errors.exprUnknownType',
+            messageParams: { symbol: symToken },
+          });
+        }
         return sym.dataType;
       }
 
       if (lower === 'lengthof') {
         const symToken = tokens[index++];
         const sym = symbols.get(symToken.toLowerCase());
-        if (!sym) throw new Error(`Undefined symbol '${symToken}' in LENGTHOF expression`);
+        if (!sym) {
+          throw new LocalizableError(`Undefined symbol '${symToken}' in LENGTHOF expression`, {
+            messageKey: 'engine.errors.exprUndefinedLengthof',
+            messageParams: { symbol: symToken },
+          });
+        }
         return sym.elementCount ?? 1;
       }
 
       if (lower === 'sizeof') {
         const symToken = tokens[index++];
         const sym = symbols.get(symToken.toLowerCase());
-        if (!sym) throw new Error(`Undefined symbol '${symToken}' in SIZEOF expression`);
+        if (!sym) {
+          throw new LocalizableError(`Undefined symbol '${symToken}' in SIZEOF expression`, {
+            messageKey: 'engine.errors.exprUndefinedSizeof',
+            messageParams: { symbol: symToken },
+          });
+        }
         return sym.totalBytes ?? (sym.dataType ?? 1);
       }
 
@@ -78,7 +103,10 @@ export class ExpressionEvaluator {
       const num = this.parseNumericLiteral(token);
       if (num !== null) return num;
 
-      throw new Error(`Invalid token in expression: '${token}'`);
+      throw new LocalizableError(`Invalid token in expression: '${token}'`, {
+        messageKey: 'engine.errors.exprInvalidToken',
+        messageParams: { token },
+      });
     };
 
     const parseMulDiv = (): number => {
@@ -92,12 +120,20 @@ export class ExpressionEvaluator {
         } else if (op === '/' || lowerOp === 'div') {
           index++;
           const divisor = parsePrimary();
-          if (divisor === 0) throw new Error('Division by zero in constant expression');
+          if (divisor === 0) {
+            throw new LocalizableError('Division by zero in constant expression', {
+              messageKey: 'engine.errors.exprDivZero',
+            });
+          }
           val = Math.floor(val / divisor);
         } else if (lowerOp === 'mod') {
           index++;
           const divisor = parsePrimary();
-          if (divisor === 0) throw new Error('Modulo by zero in constant expression');
+          if (divisor === 0) {
+            throw new LocalizableError('Modulo by zero in constant expression', {
+              messageKey: 'engine.errors.exprModZero',
+            });
+          }
           val = val % divisor;
         } else {
           break;

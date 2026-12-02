@@ -4,6 +4,7 @@
 import { CPU } from '../cpu';
 import { MemoryManager } from '../memory';
 import { Operand, FlagDiagnostic } from '../types';
+import { LocalizableError } from '../errors';
 import { DataTransferInstructions } from './dataTransfer';
 
 export class MultiplyDivideInstructions {
@@ -54,6 +55,7 @@ export class MultiplyDivideInstructions {
           cfOf === 1
             ? 'CF=OF=1: The upper half of the product was non-zero.'
             : 'CF=OF=0: The product fits completely in the lower half destination register.',
+        reasonKey: cfOf === 1 ? 'engine.flags.mulOverflow' : 'engine.flags.mulFits',
       },
     ];
   }
@@ -103,6 +105,7 @@ export class MultiplyDivideInstructions {
           oldValue: oldFlags.OF,
           newValue: cfOf,
           reason: `OF=CF=${cfOf}: Signed product ${cfOf === 1 ? 'overflowed' : 'fits within'} lower register.`,
+          reasonKey: cfOf === 1 ? 'engine.flags.imul1Overflow' : 'engine.flags.imul1Fits',
         },
       ];
     }
@@ -141,6 +144,7 @@ export class MultiplyDivideInstructions {
           oldValue: oldFlags.OF,
           newValue: cfOf,
           reason: `OF=CF=${cfOf}: 2-operand signed product ${cfOf === 1 ? 'overflowed destination register width' : 'fits within destination register'}.`,
+          reasonKey: cfOf === 1 ? 'engine.flags.imul2Overflow' : 'engine.flags.imul2Fits',
         },
       ];
     }
@@ -180,6 +184,7 @@ export class MultiplyDivideInstructions {
           oldValue: oldFlags.OF,
           newValue: cfOf,
           reason: `OF=CF=${cfOf}: 3-operand signed product ${cfOf === 1 ? 'overflowed destination register width' : 'fits within destination register'}.`,
+          reasonKey: cfOf === 1 ? 'engine.flags.imul3Overflow' : 'engine.flags.imul3Fits',
         },
       ];
     }
@@ -192,21 +197,31 @@ export class MultiplyDivideInstructions {
     const size = src.size ?? 4;
 
     if (divisor === 0) {
-      throw new Error("Division by zero (DIV error: divisor is 0)");
+      throw new LocalizableError('Division by zero (DIV error: divisor is 0)', {
+        messageKey: 'engine.errors.divZero',
+      });
     }
 
     if (size === 1) {
       const ax = cpu.getRegister('ax');
       const quot = Math.floor(ax / divisor);
       const rem = ax % divisor;
-      if (quot > 255) throw new Error("Divide overflow: quotient exceeds 8-bit AL capacity");
+      if (quot > 255) {
+        throw new LocalizableError('Divide overflow: quotient exceeds 8-bit AL capacity', {
+          messageKey: 'engine.errors.divOverflow8',
+        });
+      }
       cpu.setRegister('al', quot);
       cpu.setRegister('ah', rem);
     } else if (size === 2) {
       const dividend = ((cpu.getRegister('dx') << 16) | cpu.getRegister('ax')) >>> 0;
       const quot = Math.floor(dividend / divisor);
       const rem = dividend % divisor;
-      if (quot > 65535) throw new Error("Divide overflow: quotient exceeds 16-bit AX capacity");
+      if (quot > 65535) {
+        throw new LocalizableError('Divide overflow: quotient exceeds 16-bit AX capacity', {
+          messageKey: 'engine.errors.divOverflow16',
+        });
+      }
       cpu.setRegister('ax', quot);
       cpu.setRegister('dx', rem);
     } else {
@@ -216,7 +231,11 @@ export class MultiplyDivideInstructions {
       const d = BigInt(divisor >>> 0);
       const quot = dividend / d;
       const rem = dividend % d;
-      if (quot > BigInt(0xffffffff)) throw new Error("Divide overflow: quotient exceeds 32-bit EAX capacity");
+      if (quot > BigInt(0xffffffff)) {
+        throw new LocalizableError('Divide overflow: quotient exceeds 32-bit EAX capacity', {
+          messageKey: 'engine.errors.divOverflow32',
+        });
+      }
       cpu.setRegister('eax', Number(quot) >>> 0);
       cpu.setRegister('edx', Number(rem) >>> 0);
     }
@@ -227,7 +246,9 @@ export class MultiplyDivideInstructions {
     const size = src.size ?? 4;
 
     if (divisor === 0) {
-      throw new Error("Division by zero (IDIV error: divisor is 0)");
+      throw new LocalizableError('Division by zero (IDIV error: divisor is 0)', {
+        messageKey: 'engine.errors.idivZero',
+      });
     }
 
     if (size === 1) {
@@ -235,7 +256,11 @@ export class MultiplyDivideInstructions {
       const d = (divisor << 24) >> 24;
       const quot = Math.trunc(ax / d);
       const rem = ax % d;
-      if (quot < -128 || quot > 127) throw new Error("Divide overflow: signed quotient exceeds 8-bit AL");
+      if (quot < -128 || quot > 127) {
+        throw new LocalizableError('Divide overflow: signed quotient exceeds 8-bit AL', {
+          messageKey: 'engine.errors.idivOverflow8',
+        });
+      }
       cpu.setRegister('al', quot & 0xff);
       cpu.setRegister('ah', rem & 0xff);
     } else if (size === 2) {
@@ -245,7 +270,11 @@ export class MultiplyDivideInstructions {
       const d = (divisor << 16) >> 16;
       const quot = Math.trunc(dividend / d);
       const rem = dividend % d;
-      if (quot < -32768 || quot > 32767) throw new Error("Divide overflow: signed quotient exceeds 16-bit AX");
+      if (quot < -32768 || quot > 32767) {
+        throw new LocalizableError('Divide overflow: signed quotient exceeds 16-bit AX', {
+          messageKey: 'engine.errors.idivOverflow16',
+        });
+      }
       cpu.setRegister('ax', quot & 0xffff);
       cpu.setRegister('dx', rem & 0xffff);
     } else {
@@ -256,7 +285,9 @@ export class MultiplyDivideInstructions {
       const quot = dividend / d;
       const rem = dividend % d;
       if (quot < BigInt(-2147483648) || quot > BigInt(2147483647)) {
-        throw new Error("Divide overflow: signed quotient exceeds 32-bit EAX");
+        throw new LocalizableError('Divide overflow: signed quotient exceeds 32-bit EAX', {
+          messageKey: 'engine.errors.idivOverflow32',
+        });
       }
       cpu.setRegister('eax', Number(BigInt.asIntN(32, quot)) >>> 0);
       cpu.setRegister('edx', Number(BigInt.asIntN(32, rem)) >>> 0);

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { HelpCircle, CheckCircle2, XCircle, RefreshCw, BookMarked } from 'lucide-react';
+import { useI18n } from '../../i18n';
 
 export interface QuizQuestion {
   id: string;
@@ -16,6 +17,7 @@ interface ChapterQuizProps {
 }
 
 export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) => {
+  const { isRtl, dict, t, tNodes } = useI18n();
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
 
   const answeredCount = Object.keys(selectedAnswers).length;
@@ -44,34 +46,37 @@ export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) 
             <BookMarked className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-slate-100 flex items-center gap-2">
-              Chapter {chapter} Self-Check Quiz
+            <h3 className="text-base font-semibold text-slate-100 flex items-center gap-2 flex-wrap">
+              <span>{tNodes('quizUi.title', { chapter })}</span>
               <span className="text-xs font-normal text-slate-400">
-                (Lecture Concept Review)
+                {t('quizUi.subtitleTag')}
               </span>
             </h3>
             <p className="text-xs text-slate-400">
-              Test your understanding of Kip Irvine's key assembly principles and common traps.
+              {t('quizUi.description')}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono">
-            Score: <span className="text-emerald-400 font-bold">{score}</span> / {questions.length}
-            {answeredCount > 0 && (
-              <span className="text-slate-500 ml-1.5">
-                ({Math.round((score / questions.length) * 100)}%)
-              </span>
-            )}
+          <div className="px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs">
+            {t('quizUi.scoreLabel')}{' '}
+            <span dir="ltr" className="font-mono">
+              <span className="text-emerald-400 font-bold">{score}</span> / {questions.length}
+              {answeredCount > 0 && (
+                <span className="text-slate-500 ms-1.5">
+                  ({Math.round((score / questions.length) * 100)}%)
+                </span>
+              )}
+            </span>
           </div>
           <button
             onClick={handleReset}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors border border-slate-700"
-            title="Reset quiz answers"
+            title={t('quizUi.resetTitle')}
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Reset
+            {t('quizUi.resetButton')}
           </button>
         </div>
       </div>
@@ -79,6 +84,11 @@ export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) 
       {/* Questions List */}
       <div className="space-y-6">
         {questions.map((q, qIndex) => {
+          const loc = (dict.quizzes as Record<string, { question: string; options: string[]; explanation: string }>)[q.id];
+          const qText = loc ? loc.question : q.question;
+          const options = loc ? loc.options : q.options;
+          const explanation = loc ? loc.explanation : q.explanation;
+
           const selectedOption = selectedAnswers[q.id];
           const isAnswered = selectedOption !== undefined;
           const isCorrect = isAnswered && selectedOption === q.correctIndex;
@@ -96,24 +106,24 @@ export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) 
             >
               {/* Question title */}
               <div className="flex items-start gap-2.5">
-                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono mt-0.5">
-                  Q{qIndex + 1}
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono mt-0.5 shrink-0">
+                  {t('quizUi.questionBadge', { num: qIndex + 1 })}
                 </span>
                 <p className="text-sm font-medium text-slate-200 flex-1">
-                  {q.question}
+                  {qText}
                 </p>
               </div>
 
               {/* Optional Code Snippet */}
               {q.codeSnippet && (
-                <div className="font-mono text-xs bg-slate-950 border border-slate-800 text-amber-200/90 p-3 rounded-lg overflow-x-auto whitespace-pre">
+                <div dir="ltr" className="font-mono text-xs bg-slate-950 border border-slate-800 text-amber-200/90 p-3 rounded-lg overflow-x-auto whitespace-pre text-left">
                   {q.codeSnippet}
                 </div>
               )}
 
               {/* Options */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                {q.options.map((option, optIdx) => {
+                {options.map((option, optIdx) => {
                   let btnStyle = 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-850 hover:border-slate-700';
                   let icon = null;
 
@@ -134,7 +144,7 @@ export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) 
                       key={optIdx}
                       disabled={isAnswered}
                       onClick={() => handleSelect(q.id, optIdx)}
-                      className={`text-left p-3 rounded-lg border text-xs sm:text-sm font-mono flex items-center justify-between gap-3 transition-all ${btnStyle}`}
+                      className={`text-start p-3 rounded-lg border text-xs sm:text-sm ${isRtl ? 'font-sans' : 'font-mono'} flex items-center justify-between gap-3 transition-all ${btnStyle}`}
                     >
                       <span className="flex-1 leading-snug">{option}</span>
                       {icon}
@@ -152,10 +162,10 @@ export const ChapterQuiz: React.FC<ChapterQuizProps> = ({ chapter, questions }) 
                 }`}>
                   <HelpCircle className="w-4 h-4 shrink-0 mt-0.5 opacity-80" />
                   <div>
-                    <span className="font-semibold mr-1.5">
-                      {isCorrect ? 'Correct!' : 'Incorrect:'}
+                    <span className="font-semibold me-1.5">
+                      {isCorrect ? t('quizUi.correctLabel') : t('quizUi.incorrectLabel')}
                     </span>
-                    {q.explanation}
+                    {explanation}
                   </div>
                 </div>
               )}

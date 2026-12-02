@@ -12,6 +12,7 @@ import { LogicInstructions } from './logic';
 import { ShiftInstructions } from './shift';
 import { RotateInstructions } from './rotate';
 import { MultiplyDivideInstructions } from './multiply';
+import { LocalizableError } from '../errors';
 
 export interface InstructionExecutionResult {
   nextEip?: number;
@@ -110,9 +111,19 @@ export class InstructionDispatcher {
       const takeJump = ControlInstructions.shouldJump(m, cpu);
       if (takeJump) {
         const targetLabel = ops[0].symbolRef?.toLowerCase();
-        if (!targetLabel) throw new Error(`${m.toUpperCase()} target label is missing`);
+        if (!targetLabel) {
+          throw new LocalizableError(`${m.toUpperCase()} target label is missing`, {
+            messageKey: 'engine.errors.jumpMissingTarget',
+            messageParams: { mnemonic: m.toUpperCase() },
+          });
+        }
         const sym = symbols.get(targetLabel);
-        if (!sym) throw new Error(`Undefined target label '${ops[0].symbolRef}'`);
+        if (!sym) {
+          throw new LocalizableError(`Undefined target label '${ops[0].symbolRef}'`, {
+            messageKey: 'engine.errors.jumpUndefinedTarget',
+            messageParams: { target: ops[0].symbolRef ?? '' },
+          });
+        }
         return { nextEip: sym.address, flagDiagnostics: [] };
       }
       return { flagDiagnostics: [] };
@@ -134,7 +145,12 @@ export class InstructionDispatcher {
       if (takeLoop) {
         const targetLabel = ops[0].symbolRef?.toLowerCase();
         const sym = symbols.get(targetLabel!);
-        if (!sym) throw new Error(`Undefined target label '${ops[0].symbolRef}' in ${m.toUpperCase()}`);
+        if (!sym) {
+          throw new LocalizableError(`Undefined target label '${ops[0].symbolRef}' in ${m.toUpperCase()}`, {
+            messageKey: 'engine.errors.loopUndefinedTarget',
+            messageParams: { target: ops[0].symbolRef ?? '', mnemonic: m.toUpperCase() },
+          });
+        }
         return { nextEip: sym.address, flagDiagnostics: [] };
       }
       return { flagDiagnostics: [] };
@@ -186,6 +202,9 @@ export class InstructionDispatcher {
       return { isHalt: true, flagDiagnostics: [] };
     }
 
-    throw new Error(`Unimplemented instruction '${instr.mnemonic}'`);
+    throw new LocalizableError(`Unimplemented instruction '${instr.mnemonic}'`, {
+      messageKey: 'engine.errors.unimplementedInstr',
+      messageParams: { mnemonic: instr.mnemonic },
+    });
   }
 }

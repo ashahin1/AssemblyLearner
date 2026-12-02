@@ -216,6 +216,7 @@ export class FlagEngine {
 
     // ZF explanation
     if (newF.ZF !== oldF.ZF) {
+      const hexRes = `${ctx.result.toString(16).toUpperCase()}h`;
       list.push({
         flag: 'ZF',
         oldValue: oldF.ZF,
@@ -223,7 +224,9 @@ export class FlagEngine {
         reason:
           newF.ZF === 1
             ? `ZF=1: The result of ${op} was zero (0).`
-            : `ZF=0: The result of ${op} was non-zero (${ctx.result.toString(16).toUpperCase()}h).`,
+            : `ZF=0: The result of ${op} was non-zero (${hexRes}).`,
+        reasonKey: newF.ZF === 1 ? 'engine.flags.zfSet' : 'engine.flags.zfCleared',
+        reasonParams: newF.ZF === 1 ? { op } : { op, result: hexRes },
       });
     }
 
@@ -238,16 +241,22 @@ export class FlagEngine {
             newF.CF === 1
               ? `CF=1: Unsigned carry occurred — the sum exceeded the maximum ${ctx.size * 8}-bit range.`
               : `CF=0: No unsigned carry occurred.`,
+          reasonKey: newF.CF === 1 ? 'engine.flags.cfAddSet' : 'engine.flags.cfAddCleared',
+          reasonParams: newF.CF === 1 ? { bits: ctx.size * 8 } : undefined,
         });
       } else if (op === 'SUB' || op === 'CMP') {
+        const destHex = `${ctx.dest.toString(16).toUpperCase()}h`;
+        const srcHex = `${ctx.src.toString(16).toUpperCase()}h`;
         list.push({
           flag: 'CF',
           oldValue: oldF.CF,
           newValue: newF.CF,
           reason:
             newF.CF === 1
-              ? `CF=1: Unsigned borrow occurred — destination (${ctx.dest.toString(16).toUpperCase()}h) was smaller than source (${ctx.src.toString(16).toUpperCase()}h).`
+              ? `CF=1: Unsigned borrow occurred — destination (${destHex}) was smaller than source (${srcHex}).`
               : `CF=0: No unsigned borrow occurred (destination ≥ source).`,
+          reasonKey: newF.CF === 1 ? 'engine.flags.cfSubSet' : 'engine.flags.cfSubCleared',
+          reasonParams: newF.CF === 1 ? { dest: destHex, src: srcHex } : undefined,
         });
       } else {
         list.push({
@@ -255,6 +264,8 @@ export class FlagEngine {
           oldValue: oldF.CF,
           newValue: newF.CF,
           reason: `CF set to ${newF.CF} by ${op}.`,
+          reasonKey: 'engine.flags.cfGeneric',
+          reasonParams: { val: newF.CF, op },
         });
       }
     }
@@ -269,6 +280,7 @@ export class FlagEngine {
           newF.OF === 1
             ? `OF=1: Signed 2's complement overflow occurred — the operation generated an invalid signed result.`
             : `OF=0: No signed overflow occurred.`,
+        reasonKey: newF.OF === 1 ? 'engine.flags.ofSet' : 'engine.flags.ofCleared',
       });
     }
 
@@ -282,6 +294,7 @@ export class FlagEngine {
           newF.SF === 1
             ? `SF=1: Most Significant Bit is 1 (negative in signed 2's complement).`
             : `SF=0: Most Significant Bit is 0 (positive or zero).`,
+        reasonKey: newF.SF === 1 ? 'engine.flags.sfSet' : 'engine.flags.sfCleared',
       });
     }
 

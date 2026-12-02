@@ -1,6 +1,11 @@
 // COE224: Assembly Language Studio - English Dictionary (Canonical)
 
 import { TranslationSchema } from './types';
+import { enEngine } from './en/engine';
+import { enHandbook } from './en/handbook';
+import { enModules } from './en/modules';
+import { enChapters1to4 } from './en/chapters1to4';
+import { enChapters5to7 } from './en/chapters5to7';
 
 export const en: TranslationSchema = {
   documentTitle: 'COE224: Assembly Language Studio',
@@ -348,5 +353,16 @@ export const en: TranslationSchema = {
       ch7: 'Integer Arithmetic & Logic',
       ch8: 'Hands-on Debugging Labs',
     },
+  },
+  engine: enEngine,
+  handbook: enHandbook,
+  openInPlayground: enModules.openInPlayground,
+  modulesIndex: enModules.modulesIndex,
+  quizUi: enModules.quizUi,
+  examples: enModules.examples,
+  quizzes: enModules.quizzes,
+  chapters: {
+    ...enChapters1to4,
+    ...enChapters5to7,
   },
 };

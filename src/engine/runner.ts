@@ -7,6 +7,7 @@ import { ParsedInstruction, SymbolEntry, ExecutionEvent } from './types';
 import { InstructionDispatcher } from './instructions';
 import { Irvine32Runtime } from './irvine32';
 import { MAX_INSTRUCTIONS_PER_RUN } from './constants';
+import { LocalizableError } from './errors';
 
 export class ProgramRunner {
   private instructions: ParsedInstruction[];
@@ -74,8 +75,11 @@ export class ProgramRunner {
         yield {
           type: 'ERROR',
           message: `Execution paused: limit of ${MAX_INSTRUCTIONS_PER_RUN} instructions reached. Possible infinite loop.`,
+          messageKey: 'engine.errors.maxInstructionsReached',
+          messageParams: { limit: MAX_INSTRUCTIONS_PER_RUN },
           line: this.instructions[this.cpu.getRegisters().eip]?.sourceLine,
           suggestion: 'Check your loop termination condition (e.g. ECX register or Jcc jump).',
+          suggestionKey: 'engine.suggestions.checkLoopTermination',
         };
         return;
       }
@@ -100,16 +104,21 @@ export class ProgramRunner {
         if (Irvine32Runtime.isInputProcedure(procName)) {
           // Yield to browser and wait for student input in console
           let prompt = '> ';
+          let promptKey: string | undefined;
           let inputType: 'int' | 'dec' | 'hex' | 'char' | 'string' = 'int';
           if (procName === 'readdec') inputType = 'dec';
           else if (procName === 'readhex') inputType = 'hex';
           else if (procName === 'readchar') inputType = 'char';
           else if (procName === 'readstring') inputType = 'string';
-          else if (procName === 'waitmsg') prompt = 'Press any key to continue...';
+          else if (procName === 'waitmsg') {
+            prompt = 'Press any key to continue...';
+            promptKey = 'engine.console.pressAnyKey';
+          }
 
           const userInput: string | undefined = yield {
             type: 'WAITING_FOR_INPUT',
             prompt,
+            promptKey,
             inputType,
             maxChars: procName === 'readstring' ? this.cpu.getRegister('ecx') : undefined,
           };
@@ -174,11 +183,26 @@ export class ProgramRunner {
           flagDiagnostics: result.flagDiagnostics,
         };
       } catch (err: any) {
-        yield {
-          type: 'ERROR',
-          message: err.message,
-          line: instr.sourceLine,
-        };
+        if (err instanceof LocalizableError) {
+          yield {
+            type: 'ERROR',
+            message: err.message,
+            messageKey: err.messageKey,
+            messageParams: err.messageParams,
+            suggestion: undefined,
+            suggestionKey: err.suggestionKey,
+            suggestionParams: err.suggestionParams,
+            line: instr.sourceLine,
+          };
+        } else {
+          yield {
+            type: 'ERROR',
+            message: err?.message ?? String(err),
+            messageKey: 'engine.errors.runtimeUnexpected',
+            messageParams: { detail: err?.message ?? String(err) },
+            line: instr.sourceLine,
+          };
+        }
         return;
       }
     }

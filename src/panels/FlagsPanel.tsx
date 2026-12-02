@@ -2,11 +2,11 @@
 
 import React from 'react';
 import { useCPUStore } from '../store/cpuStore';
-import { useI18n } from '../i18n';
+import { resolveDiagnosticText, useI18n } from '../i18n';
 import { Info } from 'lucide-react';
 
 export const FlagsPanel: React.FC = () => {
-  const { isRtl, t } = useI18n();
+  const { lang, dir, t } = useI18n();
   const cpuState = useCPUStore((s) => s.cpuState);
   const flagDiagnostics = useCPUStore((s) => s.flagDiagnostics);
   const flags = cpuState.flags;
@@ -59,8 +59,8 @@ export const FlagsPanel: React.FC = () => {
             <span>{t('panels.flags.whyChanged')}</span>
           </div>
           {flagDiagnostics.map((diag, idx) => (
-            <p key={idx} dir={isRtl ? 'ltr' : undefined} className="text-slate-300 text-[11px] leading-relaxed">
-              • {diag.reason}
+            <p key={idx} dir={diag.reasonKey ? dir : 'ltr'} className="text-slate-300 text-[11px] leading-relaxed">
+              • {resolveDiagnosticText(lang, diag.reason, diag.reasonKey, diag.reasonParams)}
             </p>
           ))}
         </div>

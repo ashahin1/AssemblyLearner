@@ -14,6 +14,7 @@ import { SettingsModal } from './SettingsModal';
 import { PersistenceManager } from '../store/persistence';
 import { useCPUStore } from '../store/cpuStore';
 import { CodeExample } from '../engine/types';
+import { useI18n } from '../i18n';
 import { Code2, Cpu, Layers, Terminal, type LucideIcon } from 'lucide-react';
 
 const DEFAULT_CODE = `INCLUDE Irvine32.inc
@@ -35,14 +36,15 @@ END main
 // Mobile (< lg) view tabs. On lg+ screens all panels are shown in the 3-column grid.
 type MobileTab = 'editor' | 'registers' | 'memory' | 'console';
 
-const MOBILE_TABS: Array<{ id: MobileTab; label: string; Icon: LucideIcon }> = [
-  { id: 'editor', label: 'Code', Icon: Code2 },
-  { id: 'registers', label: 'Registers', Icon: Cpu },
-  { id: 'memory', label: 'Memory', Icon: Layers },
-  { id: 'console', label: 'Console', Icon: Terminal },
+const MOBILE_TABS: Array<{ id: MobileTab; labelKey: 'playground.tabs.editor' | 'playground.tabs.registers' | 'playground.tabs.memory' | 'playground.tabs.console'; Icon: LucideIcon }> = [
+  { id: 'editor', labelKey: 'playground.tabs.editor', Icon: Code2 },
+  { id: 'registers', labelKey: 'playground.tabs.registers', Icon: Cpu },
+  { id: 'memory', labelKey: 'playground.tabs.memory', Icon: Layers },
+  { id: 'console', labelKey: 'playground.tabs.console', Icon: Terminal },
 ];
 
 export const PlaygroundPage: React.FC = () => {
+  const { t } = useI18n();
   const [code, setCode] = useState<string>(() => {
     const urlCode = PersistenceManager.decodeCodeFromUrl();
     if (urlCode) {
@@ -149,7 +151,7 @@ export const PlaygroundPage: React.FC = () => {
 
       {/* Mobile Tab Bar */}
       <nav className="lg:hidden shrink-0 grid grid-cols-4 bg-slate-900 border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
-        {MOBILE_TABS.map(({ id, label, Icon }) => {
+        {MOBILE_TABS.map(({ id, labelKey, Icon }) => {
           const active = mobileTab === id;
           return (
             <button
@@ -160,10 +162,10 @@ export const PlaygroundPage: React.FC = () => {
               }`}
             >
               <Icon size={16} />
-              <span>{label}</span>
+              <span>{t(labelKey)}</span>
               {id === 'console' && !active && (hasUnseenOutput || isWaitingForInput) && (
                 <span
-                  className={`absolute top-1 right-[30%] w-2 h-2 rounded-full ${
+                  className={`absolute top-1 end-[30%] w-2 h-2 rounded-full ${
                     isWaitingForInput ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'
                   }`}
                 />

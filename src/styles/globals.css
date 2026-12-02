@@ -5,9 +5,23 @@
 @layer base {
   body {
     @apply bg-slate-950 text-slate-100 antialiased overflow-x-hidden;
+    font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     transition: background-color 0.2s ease, color 0.2s ease;
   }
+}
+
+/* Preserve Arabic cursive ligatures by normalizing letter-spacing on prose only */
+html[lang="ar"] body :not(.font-mono):not(.font-code):not(code):not(pre):not(.cm-editor):not(.font-mono *):not(.font-code *):not(code *):not(pre *):not(.cm-editor *) {
+  letter-spacing: normal !important;
+}
+
+/* Keep CodeMirror 6 strictly LTR even when UI document is RTL */
+.cm-editor,
+.cm-editor .cm-scroller,
+.cm-editor .cm-content {
+  direction: ltr;
+  text-align: left;
 }
 
 /* Root app frame: fill the *visible* viewport (excludes mobile browser toolbars) */

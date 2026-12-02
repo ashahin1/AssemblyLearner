@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useCPUStore } from '../store/cpuStore';
 import { useUIStore } from '../store/uiStore';
 import { PersistenceManager } from '../store/persistence';
+import { useI18n } from '../i18n';
 import {
   Play,
   Pause,
@@ -24,6 +25,7 @@ interface ToolbarProps {
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({ currentCode, onOpenExamples }) => {
+  const { t, tNodes } = useI18n();
   const assembleCode = useCPUStore((s) => s.assembleCode);
   const runContinuous = useCPUStore((s) => s.runContinuous);
   const stepForward = useCPUStore((s) => s.stepForward);
@@ -84,16 +86,16 @@ export const Toolbar: React.FC<ToolbarProps> = ({ currentCode, onOpenExamples })
             onClick={handleRun}
             title={
               isCodeDirty
-                ? "Restart & Run (Code was modified)"
+                ? t('toolbar.runTitleDirty')
                 : isHalted
-                ? "Restart & Run from the beginning"
-                : "Run continuously"
+                ? t('toolbar.runTitleHalted')
+                : t('toolbar.runTitleDefault')
             }
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shadow-sm"
           >
             <Play size={14} fill="currentColor" />
-            <span className="hidden sm:inline">{isRestartNeeded ? 'Restart & Run' : 'Run'}</span>
-            <span className="sm:hidden">{isRestartNeeded ? 'Restart' : 'Run'}</span>
+            <span className="hidden sm:inline">{isRestartNeeded ? t('toolbar.restartAndRun') : t('toolbar.run')}</span>
+            <span className="sm:hidden">{isRestartNeeded ? t('toolbar.restart') : t('toolbar.run')}</span>
           </button>
         ) : (
           <button
@@ -101,7 +103,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ currentCode, onOpenExamples })
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white font-semibold transition shadow-sm"
           >
             <Pause size={14} fill="currentColor" />
-            <span>Pause</span>
+            <span>{t('toolbar.pause')}</span>
           </button>
         )}
 
@@ -110,10 +112,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ currentCode, onOpenExamples })
           disabled={isRunning}
           title={
             isCodeDirty
-              ? "Code modified. Click to reload at Line 1"
+              ? t('toolbar.stepTitleDirty')
               : isHalted
-              ? "Program finished. Click to restart at Line 1"
-              : "Step Forward (Single instruction)"
+              ? t('toolbar.stepTitleHalted')
+              : t('toolbar.stepTitleDefault')
           }
           className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md border transition ${
             isCodeDirty
@@ -124,8 +126,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({ currentCode, onOpenExamples })
           }`}
         >
           {isRestartNeeded ? <RotateCcw size={14} /> : <StepForward size={14} />}
-          <span className="hidden sm:inline">{isRestartNeeded ? 'Restart' : 'Step'}</span>
-          <span className="sm:hidden">{isRestartNeeded ? 'Restart' : 'Step'}</span>
+          <span className="hidden sm:inline">{isRestartNeeded ? t('toolbar.restart') : t('toolbar.step')}</span>
+          <span className="sm:hidden">{isRestartNeeded ? t('toolbar.restart') : t('toolbar.step')}</span>
         </button>
 
         <button
@@ -133,24 +135,24 @@ export const Toolbar: React.FC<ToolbarProps> = ({ currentCode, onOpenExamples })
           disabled={isRunning || isStaleSession || currentStepIndex === 0}
           title={
             isStaleSession
-              ? "Cannot step backward after modifying code. Click Restart to reload."
+              ? t('toolbar.backTitleStale')
               : currentStepIndex === 0
-              ? "Cannot step backward (at beginning of program)"
-              : "Step Backward (Undo)"
+              ? t('toolbar.backTitleStart')
+              : t('toolbar.backTitleDefault')
           }
           className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700 transition"
         >
           <StepBack size={14} />
-          <span className="hidden sm:inline">Back</span>
+          <span className="hidden sm:inline">{t('toolbar.back')}</span>
         </button>
 
         <button
           onClick={handleReset}
-          title="Reset CPU and Memory"
+          title={t('toolbar.resetTitle')}
           className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
         >
           <RotateCcw size={14} />
-          <span className="hidden sm:inline">Reset</span>
+          <span className="hidden sm:inline">{t('toolbar.reset')}</span>
         </button>
       </div>
 
@@ -158,41 +160,42 @@ export const Toolbar: React.FC<ToolbarProps> = ({ currentCode, onOpenExamples })
       <div className="flex items-center gap-2">
         <button
           onClick={onOpenExamples}
-          title="Lecture Examples"
+          title={t('toolbar.examplesTitle')}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 transition font-medium"
         >
           <BookOpen size={14} />
-          <span className="hidden sm:inline">Lecture Examples</span>
+          <span className="hidden sm:inline">{t('toolbar.lectureExamples')}</span>
         </button>
 
         <Link
           to="/chapters"
           className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 transition font-medium"
         >
-          <span>Interactive Modules (Ch 1-7)</span>
+          <span>{tNodes('toolbar.interactiveModules')}</span>
         </Link>
 
         <button
           onClick={handleShare}
-          title="Share code via URL link"
+          title={t('toolbar.shareTitle')}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition font-medium"
         >
           {copiedShare ? <Check size={14} className="text-emerald-400" /> : <Share2 size={14} />}
-          <span className="hidden sm:inline">{copiedShare ? 'Copied Link!' : 'Share'}</span>
+          <span className="hidden sm:inline">{copiedShare ? t('toolbar.copiedLink') : t('toolbar.share')}</span>
         </button>
 
         <button
           onClick={() => setIsHandbookOpen(true)}
-          title="Student Handbook & IDE Guide"
+          title={t('toolbar.handbookTitle')}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 transition font-medium"
         >
           <HelpCircle size={14} />
-          <span className="hidden sm:inline">Handbook</span>
+          <span className="hidden sm:inline">{t('toolbar.handbook')}</span>
         </button>
 
         <button
           onClick={() => setIsSettingsOpen(true)}
-          title="Settings"
+          title={t('toolbar.settingsTitle')}
+          aria-label={t('toolbar.settingsTitle')}
           className="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700 transition"
         >
           <Settings size={15} />

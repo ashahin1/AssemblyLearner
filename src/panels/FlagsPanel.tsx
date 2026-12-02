@@ -2,32 +2,34 @@
 
 import React from 'react';
 import { useCPUStore } from '../store/cpuStore';
+import { useI18n } from '../i18n';
 import { Info } from 'lucide-react';
 
 export const FlagsPanel: React.FC = () => {
+  const { isRtl, t } = useI18n();
   const cpuState = useCPUStore((s) => s.cpuState);
   const flagDiagnostics = useCPUStore((s) => s.flagDiagnostics);
   const flags = cpuState.flags;
 
   const flagList: Array<{ name: keyof typeof flags; desc: string }> = [
-    { name: 'ZF', desc: 'Zero Flag (result = 0)' },
-    { name: 'CF', desc: 'Carry Flag (unsigned overflow)' },
-    { name: 'SF', desc: 'Sign Flag (negative MSB = 1)' },
-    { name: 'OF', desc: 'Overflow Flag (signed overflow)' },
-    { name: 'PF', desc: 'Parity Flag (even number of 1s)' },
-    { name: 'AF', desc: 'Auxiliary Carry (low nibble carry)' },
+    { name: 'ZF', desc: t('panels.flags.descriptions.ZF') },
+    { name: 'CF', desc: t('panels.flags.descriptions.CF') },
+    { name: 'SF', desc: t('panels.flags.descriptions.SF') },
+    { name: 'OF', desc: t('panels.flags.descriptions.OF') },
+    { name: 'PF', desc: t('panels.flags.descriptions.PF') },
+    { name: 'AF', desc: t('panels.flags.descriptions.AF') },
   ];
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-lg p-3 shadow-lg flex flex-col">
       {/* Panel Header */}
       <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 text-xs">
-        <span className="font-semibold text-slate-200 tracking-wider uppercase">Status Flags (EFLAGS)</span>
-        <span className="text-[10px] text-slate-500 font-mono">IA-32</span>
+        <span className="font-semibold text-slate-200 tracking-wider uppercase">{t('panels.flags.title')}</span>
+        <span dir="ltr" className="text-[10px] text-slate-500 font-mono">IA-32</span>
       </div>
 
       {/* Flag Badges Grid */}
-      <div className="grid grid-cols-6 gap-1.5 mb-2 font-mono text-center">
+      <div dir="ltr" className="grid grid-cols-6 gap-1.5 mb-2 font-mono text-center">
         {flagList.map(({ name, desc }) => {
           const val = flags[name];
           const isSet = val === 1;
@@ -54,17 +56,17 @@ export const FlagsPanel: React.FC = () => {
         <div className="bg-slate-950/80 border border-sky-500/30 rounded p-2 text-xs space-y-1">
           <div className="flex items-center gap-1.5 text-sky-400 font-semibold text-[11px]">
             <Info size={13} />
-            <span>Why did flags change?</span>
+            <span>{t('panels.flags.whyChanged')}</span>
           </div>
           {flagDiagnostics.map((diag, idx) => (
-            <p key={idx} className="text-slate-300 text-[11px] leading-relaxed">
+            <p key={idx} dir={isRtl ? 'ltr' : undefined} className="text-slate-300 text-[11px] leading-relaxed">
               • {diag.reason}
             </p>
           ))}
         </div>
       ) : (
         <div className="text-[11px] text-slate-500 italic text-center py-1">
-          No flag changes on the last instruction.
+          {t('panels.flags.noChanges')}
         </div>
       )}
     </div>

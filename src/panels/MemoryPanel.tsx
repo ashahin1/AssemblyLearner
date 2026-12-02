@@ -3,11 +3,13 @@
 import React, { useState } from 'react';
 import { useCPUStore } from '../store/cpuStore';
 import { MEMORY_LAYOUT } from '../engine/constants';
+import { useI18n } from '../i18n';
 
 export type MemoryFormat = 'hex' | 'unsigned' | 'signed' | 'binary';
 export type MemoryUnitSize = 1 | 2 | 4;
 
 export const MemoryPanel: React.FC = () => {
+  const { t } = useI18n();
   const memory = useCPUStore((s) => s.memory);
   // Subscribe to memoryVersion and cpuState so initial assembly, steps, and resets re-render this panel
   useCPUStore((s) => s.memoryVersion);
@@ -90,21 +92,27 @@ export const MemoryPanel: React.FC = () => {
       {/* Panel Header */}
       <div className="flex flex-wrap items-center justify-between gap-1 pb-2 mb-2 border-b border-slate-800 text-xs">
         <div className="flex items-center gap-1.5">
-          <span className="font-semibold text-slate-200 tracking-wider uppercase">Memory (.data)</span>
+          <span className="font-semibold text-slate-200 tracking-wider uppercase">{t('panels.memory.title')}</span>
         </div>
 
         {/* View Options: Unit Size & Format */}
-        <div className="flex items-center gap-1.5">
+        <div dir="ltr" className="flex items-center gap-1.5">
           {/* Unit Size */}
           <div className="flex bg-slate-950 p-0.5 rounded border border-slate-800">
             {([1, 2, 4] as MemoryUnitSize[]).map((sz) => (
               <button
                 key={sz}
                 onClick={() => setUnitSize(sz)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition ${
+                className={`px-1.5 py-0.5 rounded text-[10px] font-medium font-mono transition ${
                   unitSize === sz ? 'bg-teal-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
-                title={sz === 1 ? 'Byte (8-bit)' : sz === 2 ? 'Word (16-bit)' : 'DWord (32-bit)'}
+                title={
+                  sz === 1
+                    ? t('panels.memory.unitByteTitle')
+                    : sz === 2
+                    ? t('panels.memory.unitWordTitle')
+                    : t('panels.memory.unitDwordTitle')
+                }
               >
                 {sz === 1 ? '1B' : sz === 2 ? '2B' : '4B'}
               </button>
@@ -117,7 +125,7 @@ export const MemoryPanel: React.FC = () => {
               <button
                 key={fmt}
                 onClick={() => setFormat(fmt)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition ${
+                className={`px-1.5 py-0.5 rounded text-[10px] font-medium font-mono transition ${
                   format === fmt ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -129,17 +137,17 @@ export const MemoryPanel: React.FC = () => {
       </div>
 
       {/* Memory Table */}
-      <div className="flex-1 overflow-y-auto font-mono text-xs pr-1">
+      <div className="flex-1 overflow-y-auto text-xs pe-1">
         {items.length === 0 ? (
           <div className="text-slate-500 text-center py-6 italic text-xs">
-            No variables allocated in .data segment.
+            {t('panels.memory.emptyState')}
           </div>
         ) : (
-          <div className="space-y-1">
-            <div className="grid grid-cols-12 gap-1 px-2 py-1 bg-slate-950/90 rounded text-[10px] text-slate-500 uppercase font-semibold">
-              <span className="col-span-5">Address</span>
-              <span className="col-span-4 text-center">Value</span>
-              <span className="col-span-3 text-right">ASCII</span>
+          <div dir="ltr" className="space-y-1 font-mono">
+            <div className="grid grid-cols-12 gap-1 px-2 py-1 bg-slate-950/90 rounded text-[10px] text-slate-500 uppercase font-semibold font-sans">
+              <span className="col-span-5">{t('panels.memory.colAddress')}</span>
+              <span className="col-span-4 text-center">{t('panels.memory.colValue')}</span>
+              <span className="col-span-3 text-right">{t('panels.memory.colAscii')}</span>
             </div>
             {items.map(({ address, value, ascii }) => {
               const hexAddr = address.toString(16).toUpperCase().padStart(8, '0') + 'h';

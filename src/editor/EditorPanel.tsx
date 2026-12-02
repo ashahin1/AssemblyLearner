@@ -11,6 +11,7 @@ import { tags } from '@lezer/highlight';
 import { useCPUStore } from '../store/cpuStore';
 import { useUIStore } from '../store/uiStore';
 import { PersistenceManager } from '../store/persistence';
+import { getDictionary, translate, TooltipOpcode, useI18n } from '../i18n';
 
 export type ExecutionLinePayload =
   | number
@@ -174,6 +175,7 @@ interface EditorPanelProps {
 }
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeChange }) => {
+  const { isRtl, dir, t, tNodes } = useI18n();
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const fontSizeCompartment = useRef(new Compartment());
@@ -204,30 +206,60 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeCha
     const lower = fullWord.toLowerCase();
 
     if (lower in INSTRUCTION_TOOLTIPS) {
-      const info = INSTRUCTION_TOOLTIPS[lower];
+      const baseInfo = INSTRUCTION_TOOLTIPS[lower];
       return {
         pos: pos - (beforeWordMatch ? beforeWordMatch[0].length : 0),
         end: pos + (currentWordMatch ? currentWordMatch[0].length : 0),
         above: true,
         create() {
+          const lang = useUIStore.getState().language;
+          const dict = getDictionary(lang);
+          const localizedInfo = dict.tooltips[lower as TooltipOpcode] ?? baseInfo;
+
           const dom = document.createElement('div');
+          dom.dir = lang === 'ar' ? 'rtl' : 'ltr';
+          dom.style.textAlign = lang === 'ar' ? 'right' : 'left';
           dom.className = 'bg-slate-900 border border-sky-500/40 text-slate-100 p-2.5 rounded-lg shadow-2xl text-xs max-w-xs z-50 font-sans';
-          dom.innerHTML = `
-            <div class="font-bold text-sky-400 mb-1 flex items-center justify-between">
-              <span>${info.name}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800">Ch ${info.chapter}</span>
-            </div>
-            <p class="text-slate-300 mb-1.5 leading-relaxed">${info.description}</p>
-            <div class="bg-slate-950 p-1 rounded text-slate-400 mb-1 font-mono text-[11px]">
-              ${info.syntax.join('<br/>')}
-            </div>
-            <div class="text-[11px] text-amber-400 font-medium mb-1">
-              <strong>Flags:</strong> ${info.flagsAffected}
-            </div>
-            <div class="text-[11px] text-emerald-400 italic">
-              <strong>Tip:</strong> ${info.tip}
-            </div>
-          `;
+
+          const headerDiv = document.createElement('div');
+          headerDiv.className = 'font-bold text-sky-400 mb-1 flex items-center justify-between gap-2';
+          const titleSpan = document.createElement('span');
+          titleSpan.textContent = localizedInfo.name;
+          const chapterSpan = document.createElement('span');
+          chapterSpan.className = 'text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800 shrink-0';
+          chapterSpan.textContent = translate(lang, 'editor.tooltipChapter', { chapter: baseInfo.chapter });
+          headerDiv.append(titleSpan, chapterSpan);
+
+          const descP = document.createElement('p');
+          descP.className = 'text-slate-300 mb-1.5 leading-relaxed';
+          descP.textContent = localizedInfo.description;
+
+          const syntaxDiv = document.createElement('div');
+          syntaxDiv.dir = 'ltr';
+          syntaxDiv.className = 'bg-slate-950 p-1 rounded text-slate-400 mb-1 font-mono text-[11px] text-left';
+          baseInfo.syntax.forEach((line) => {
+            const lineEl = document.createElement('div');
+            lineEl.textContent = line;
+            syntaxDiv.appendChild(lineEl);
+          });
+
+          const flagsDiv = document.createElement('div');
+          flagsDiv.className = 'text-[11px] text-amber-400 font-medium mb-1';
+          const flagsLabel = document.createElement('strong');
+          flagsLabel.textContent = dict.editor.tooltipFlagsLabel + ' ';
+          const flagsVal = document.createElement('bdi');
+          flagsVal.dir = 'ltr';
+          flagsVal.textContent = localizedInfo.flagsAffected;
+          flagsDiv.append(flagsLabel, flagsVal);
+
+          const tipDiv = document.createElement('div');
+          tipDiv.className = 'text-[11px] text-emerald-400 italic';
+          const tipLabel = document.createElement('strong');
+          tipLabel.textContent = dict.editor.tooltipTipLabel + ' ';
+          const tipText = document.createTextNode(localizedInfo.tip);
+          tipDiv.append(tipLabel, tipText);
+
+          dom.append(headerDiv, descP, syntaxDiv, flagsDiv, tipDiv);
           return { dom };
         },
       };
@@ -470,40 +502,40 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeCha
       <div className="flex items-center justify-between px-3 py-2 bg-slate-900/80 border-b border-slate-800 text-xs text-slate-400 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse shrink-0"></span>
-          <span className="font-semibold text-slate-200 truncate">main.asm</span>
-          <span className="text-[11px] text-slate-500 hidden sm:inline shrink-0">(MASM x86 IA-32)</span>
+          <span dir="ltr" className="font-semibold text-slate-200 truncate font-mono">main.asm</span>
+          <span dir="ltr" className="text-[11px] text-slate-500 hidden sm:inline shrink-0">{t('editor.subtitle')}</span>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] shrink-0">
           {/* Program Finished (Halted) Badge */}
           {isHalted && !isCodeDirty && !currentExecutionLine && (
             <span
-              title="Program execution completed. Click Restart to reload at Line 1."
-              className="px-1.5 sm:px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 font-mono text-[10px] sm:text-[11px] shrink-0"
+              title={t('editor.haltedTitle')}
+              className="px-1.5 sm:px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 text-[10px] sm:text-[11px] shrink-0"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span>Halted</span>
-              <span className="hidden md:inline">(Finished)</span>
+              <span>{t('editor.halted')}</span>
+              <span className="hidden md:inline">{t('editor.finished')}</span>
             </span>
           )}
 
           {/* Stale Code Notification Badge */}
           {isStaleSession && (
             <span
-              title="Code was modified. Registers remain frozen for inspection. Click Restart to reload at Line 1."
+              title={t('editor.modifiedTitle')}
               className="px-1.5 sm:px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1 text-[10px] sm:text-[11px] font-medium shrink-0 animate-pulse"
             >
               <AlertTriangle size={12} className="text-amber-400 shrink-0" />
-              <span>Modified</span>
-              <span className="hidden md:inline">• Click Restart</span>
+              <span>{t('editor.modified')}</span>
+              <span className="hidden md:inline">{t('editor.clickRestart')}</span>
             </span>
           )}
 
           {/* Quick Font Size Controls for Classroom TV / Lectern */}
-          <div className="flex items-center bg-slate-800/90 border border-slate-700/60 rounded px-1.5 py-0.5 text-[10px] gap-1 shrink-0">
+          <div dir="ltr" className="flex items-center bg-slate-800/90 border border-slate-700/60 rounded px-1.5 py-0.5 text-[10px] gap-1 shrink-0">
             <button
               onClick={() => setFontSize(fontSize - 2)}
               disabled={fontSize <= 12}
-              title="Decrease editor font size"
+              title={t('editor.decreaseFontTitle')}
               className="text-slate-400 hover:text-white disabled:opacity-30 font-bold px-0.5 transition"
             >
               A-
@@ -512,7 +544,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeCha
             <button
               onClick={() => setFontSize(fontSize + 2)}
               disabled={fontSize >= 32}
-              title="Increase editor font size (for classroom)"
+              title={t('editor.increaseFontTitle')}
               className="text-slate-400 hover:text-white disabled:opacity-30 font-bold px-0.5 transition"
             >
               A+
@@ -521,21 +553,23 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeCha
 
           {currentExecutionLine && (
             <span
-              title={isStaleSession ? "Execution line (frozen)" : `Execution line ${currentExecutionLine}`}
-              className={`px-1.5 sm:px-2 py-0.5 rounded border flex items-center gap-1 font-mono text-[10px] sm:text-[11px] shrink-0 ${
+              title={isStaleSession ? t('editor.lineFrozenTitle') : t('editor.lineTitle', { line: currentExecutionLine })}
+              className={`px-1.5 sm:px-2 py-0.5 rounded border flex items-center gap-1 text-[10px] sm:text-[11px] shrink-0 ${
                 isStaleSession
                   ? 'bg-amber-500/10 text-amber-300/80 border-amber-500/20'
                   : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
               }`}
             >
               <span className={`w-1.5 h-1.5 rounded-full ${isStaleSession ? 'bg-amber-400/50' : 'bg-amber-400'}`}></span>
-              <span>Line {currentExecutionLine}</span>
-              {isStaleSession && <span className="text-[9px] text-amber-400/70 hidden lg:inline">(frozen)</span>}
+              <span>{tNodes('editor.lineLabel', { line: currentExecutionLine })}</span>
+              {isStaleSession && <span className="text-[9px] text-amber-400/70 hidden lg:inline">{t('editor.frozen')}</span>}
             </span>
           )}
           {assemblyErrors.length > 0 && (
             <span className="px-1.5 sm:px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-medium shrink-0">
-              {assemblyErrors.length} err{assemblyErrors.length > 1 ? 's' : ''}
+              {assemblyErrors.length === 1
+                ? tNodes('editor.errorsBadgeSingle')
+                : tNodes('editor.errorsBadgePlural', { count: assemblyErrors.length })}
             </span>
           )}
         </div>
@@ -543,6 +577,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeCha
 
       {/* Editor Body */}
       <div
+        dir="ltr"
         className="relative flex-1 min-h-0 overflow-hidden"
         ref={editorRef}
         style={{ '--editor-font-size': `${fontSize}px` } as React.CSSProperties}
@@ -550,20 +585,20 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({ initialCode, onCodeCha
 
       {/* Assembly Errors Footer if present */}
       {assemblyErrors.length > 0 && (
-        <div className="bg-rose-950/95 border-t border-rose-800 p-2.5 text-xs text-rose-200 max-h-48 overflow-y-auto space-y-2">
+        <div dir={dir} className="bg-rose-950/95 border-t border-rose-800 p-2.5 text-xs text-rose-200 max-h-48 overflow-y-auto space-y-2">
           <div className="font-semibold text-rose-400 flex items-center justify-between pb-1 border-b border-rose-900/60 sticky top-0 bg-rose-950/95">
-            <span>⚠ Assembly Errors ({assemblyErrors.length}):</span>
+            <span>{tNodes('editor.errorsDrawerHeader', { count: assemblyErrors.length })}</span>
           </div>
           {assemblyErrors.map((err, idx) => (
             <div key={idx} className="bg-rose-900/30 p-2 rounded border border-rose-800/40">
-              <div className="font-semibold text-rose-300 flex items-center gap-1.5">
+              <div className="font-semibold text-rose-300 flex items-center gap-1.5 flex-wrap">
                 <span className="px-1.5 py-0.5 rounded bg-rose-900 text-rose-200 text-[10px]">
-                  Line {err.line}
+                  {tNodes('editor.lineLabel', { line: err.line })}
                 </span>
-                <span className="font-mono text-[11px]">{err.message}</span>
+                <span dir={isRtl ? 'ltr' : dir} className="font-sans text-[11px]">{err.message}</span>
               </div>
               {err.suggestion && (
-                <div className="text-amber-300 mt-1 italic text-[11px] font-sans">
+                <div dir="ltr" className="text-amber-300 mt-1 italic text-[11px] font-sans">
                   💡 {err.suggestion}
                 </div>
               )}

@@ -1,23 +1,50 @@
 // COE224: Assembly Language Studio - Zustand UI Store
 
 import { create } from 'zustand';
+import { AppLanguage, getDictionary } from '../i18n/translate';
 
+export type { AppLanguage };
 export type RegisterDisplayFormat = 'hex' | 'unsigned' | 'signed' | 'binary';
+
+const getInitialLanguage = (): AppLanguage => {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem('coe224_language');
+      if (saved === 'ar' || saved === 'en') return saved;
+    }
+  } catch {}
+  return 'en';
+};
+
+export function applyLanguageToDocument(
+  lang: AppLanguage,
+  doc: Pick<Document, 'documentElement' | 'title'> | undefined =
+    typeof document !== 'undefined' ? document : undefined
+): void {
+  if (!doc) return;
+  doc.documentElement.lang = lang;
+  doc.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  doc.title = getDictionary(lang).documentTitle;
+}
 
 const getInitialTheme = (): 'dark' | 'light' => {
   try {
-    const saved = localStorage.getItem('coe224_theme');
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem('coe224_theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    }
   } catch {}
   return 'dark';
 };
 
 const getInitialFontSize = (): number => {
   try {
-    const saved = localStorage.getItem('coe224_font_size');
-    if (saved) {
-      const parsed = parseInt(saved, 10);
-      if (!isNaN(parsed) && parsed >= 12 && parsed <= 32) return parsed;
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem('coe224_font_size');
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!isNaN(parsed) && parsed >= 12 && parsed <= 32) return parsed;
+      }
     }
   } catch {}
   return 14;
@@ -25,16 +52,19 @@ const getInitialFontSize = (): number => {
 
 const getInitialUiScale = (): number => {
   try {
-    const saved = localStorage.getItem('coe224_ui_scale');
-    if (saved) {
-      const parsed = parseInt(saved, 10);
-      if (!isNaN(parsed) && parsed >= 80 && parsed <= 200) return parsed;
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem('coe224_ui_scale');
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!isNaN(parsed) && parsed >= 80 && parsed <= 200) return parsed;
+      }
     }
   } catch {}
   return 100;
 };
 
 interface UIStoreState {
+  language: AppLanguage;
   theme: 'dark' | 'light';
   registerFormat: RegisterDisplayFormat;
   executionSpeedMs: number;
@@ -44,6 +74,8 @@ interface UIStoreState {
   isSettingsOpen: boolean;
   isHandbookOpen: boolean;
 
+  setLanguage: (lang: AppLanguage) => void;
+  toggleLanguage: () => void;
   setTheme: (theme: 'dark' | 'light') => void;
   toggleTheme: () => void;
   setRegisterFormat: (format: RegisterDisplayFormat) => void;
@@ -60,6 +92,7 @@ interface UIStoreState {
 }
 
 export const useUIStore = create<UIStoreState>((set, get) => ({
+  language: getInitialLanguage(),
   theme: getInitialTheme(),
   registerFormat: 'hex',
   executionSpeedMs: 200,
@@ -69,18 +102,37 @@ export const useUIStore = create<UIStoreState>((set, get) => ({
   isSettingsOpen: false,
   isHandbookOpen: false,
 
+  setLanguage: (language) => {
+    set({ language });
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('coe224_language', language);
+      }
+    } catch {}
+    applyLanguageToDocument(language);
+  },
+
+  toggleLanguage: () => {
+    const current = get().language;
+    get().setLanguage(current === 'en' ? 'ar' : 'en');
+  },
+
   setTheme: (theme) => {
     set({ theme });
     try {
-      localStorage.setItem('coe224_theme', theme);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('coe224_theme', theme);
+      }
     } catch {}
 
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.add('light');
+    if (typeof document !== 'undefined') {
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
+      }
     }
   },
 

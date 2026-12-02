@@ -13,12 +13,15 @@ import { Ch6Page } from './modules/ch6/Ch6Page';
 import { Ch7Page } from './modules/ch7/Ch7Page';
 import { HandbookModal } from './playground/HandbookModal';
 import { useUIStore } from './store/uiStore';
-import { Cpu, Terminal, BookOpen, Sun, Moon, Tv, Maximize, Minimize, Plus, Minus, HelpCircle } from 'lucide-react';
+import { useI18n } from './i18n';
+import { Cpu, Terminal, BookOpen, Sun, Moon, Tv, Maximize, Minimize, Plus, Minus, HelpCircle, Languages } from 'lucide-react';
 
 const NavigationHeader: React.FC = () => {
   const location = useLocation();
+  const { t, tNodes } = useI18n();
   const theme = useUIStore((s) => s.theme);
   const toggleTheme = useUIStore((s) => s.toggleTheme);
+  const toggleLanguage = useUIStore((s) => s.toggleLanguage);
   const uiScale = useUIStore((s) => s.uiScale);
   const zoomIn = useUIStore((s) => s.zoomIn);
   const zoomOut = useUIStore((s) => s.zoomOut);
@@ -54,8 +57,8 @@ const NavigationHeader: React.FC = () => {
           <Cpu size={18} />
         </div>
         <div className="hidden sm:flex flex-col">
-          <span className="leading-none text-sky-400 font-bold">COE224: Assembly Studio</span>
-          <span className="hidden md:inline text-[10px] text-slate-400 font-normal">Buraydah Private Colleges • x86 IA-32</span>
+          <span className="leading-none text-sky-400 font-bold">{t('header.brandTitle')}</span>
+          <span className="hidden md:inline text-[10px] text-slate-400 font-normal">{t('header.brandSubtitle')}</span>
         </div>
       </Link>
 
@@ -63,7 +66,7 @@ const NavigationHeader: React.FC = () => {
       <nav className="flex items-center gap-1 text-xs">
         <Link
           to="/playground"
-          title="IDE & Simulator"
+          title={t('header.navIdeTitle')}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition ${
             isPlayground
               ? 'bg-sky-600 text-white shadow-sm'
@@ -71,13 +74,13 @@ const NavigationHeader: React.FC = () => {
           }`}
         >
           <Terminal size={14} />
-          <span className="hidden md:inline">IDE &amp; Simulator</span>
-          <span className="md:hidden">IDE</span>
+          <span className="hidden md:inline">{t('header.navIdeFull')}</span>
+          <span className="md:hidden">{t('header.navIdeShort')}</span>
         </Link>
 
         <Link
           to="/chapters"
-          title="Lecture Modules (Ch 1–7)"
+          title={t('header.navModulesTitle')}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition ${
             isChapters
               ? 'bg-sky-600 text-white shadow-sm'
@@ -85,29 +88,29 @@ const NavigationHeader: React.FC = () => {
           }`}
         >
           <BookOpen size={14} />
-          <span className="hidden md:inline">Lecture Modules (Ch 1–7)</span>
-          <span className="md:hidden">Modules</span>
+          <span className="hidden md:inline">{tNodes('header.navModulesFull')}</span>
+          <span className="md:hidden">{t('header.navModulesShort')}</span>
         </Link>
 
         <button
           onClick={() => setIsHandbookOpen(true)}
-          title="Student Handbook & IDE Documentation"
+          title={t('header.navHandbookTitle')}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition"
         >
           <HelpCircle size={14} className="text-sky-400" />
-          <span className="hidden md:inline">Handbook</span>
-          <span className="md:hidden">Guide</span>
+          <span className="hidden md:inline">{t('header.navHandbookFull')}</span>
+          <span className="md:hidden">{t('header.navHandbookShort')}</span>
         </button>
       </nav>
 
-      {/* Right Controls: Classroom TV, Zoom, Fullscreen & Theme */}
+      {/* Controls: Classroom TV, Zoom, Fullscreen, Language & Theme */}
       <div className="flex items-center gap-2">
         {/* Classroom presentation controls (hidden on phones) */}
         <div className="hidden md:flex items-center gap-2">
         {/* Classroom TV Mode Toggle Button */}
         <button
           onClick={toggleTvMode}
-          title={uiScale >= 135 ? "Exit Classroom TV Mode (Reset to 100%)" : "Switch to Classroom TV Mode (140% Large UI for back rows)"}
+          title={uiScale >= 135 ? t('header.tvModeExitTitle') : t('header.tvModeEnterTitle')}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-semibold text-xs transition shadow-sm ${
             uiScale >= 135
               ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-amber-500/10'
@@ -115,27 +118,27 @@ const NavigationHeader: React.FC = () => {
           }`}
         >
           <Tv size={15} className={uiScale >= 135 ? 'text-amber-400 animate-pulse' : 'text-slate-400'} />
-          <span className="hidden sm:inline">TV Mode</span>
+          <span className="hidden sm:inline">{t('header.tvMode')}</span>
           {uiScale >= 135 && (
-            <span className="text-[10px] font-mono px-1 py-0.2 bg-amber-400 text-slate-950 font-bold rounded">
+            <span dir="ltr" className="text-[10px] font-mono px-1 py-0.2 bg-amber-400 text-slate-950 font-bold rounded">
               {uiScale}%
             </span>
           )}
         </button>
 
         {/* Zoom Granular Control */}
-        <div className="flex items-center bg-slate-800 border border-slate-700/60 rounded-lg p-0.5 text-xs shadow-sm">
+        <div dir="ltr" className="flex items-center bg-slate-800 border border-slate-700/60 rounded-lg p-0.5 text-xs shadow-sm">
           <button
             onClick={zoomOut}
             disabled={uiScale <= 80}
-            title="Zoom Out (Smaller UI)"
+            title={t('header.zoomOutTitle')}
             className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent transition"
           >
             <Minus size={13} />
           </button>
           <button
             onClick={resetZoom}
-            title="Click to reset UI scale to 100%"
+            title={t('header.zoomResetTitle')}
             className="px-1.5 py-0.5 text-[11px] font-mono font-bold text-slate-300 hover:text-sky-400 transition"
           >
             {uiScale}%
@@ -143,7 +146,7 @@ const NavigationHeader: React.FC = () => {
           <button
             onClick={zoomIn}
             disabled={uiScale >= 200}
-            title="Zoom In (Enlarge UI for Classroom TV)"
+            title={t('header.zoomInTitle')}
             className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent transition"
           >
             <Plus size={13} />
@@ -153,17 +156,28 @@ const NavigationHeader: React.FC = () => {
         {/* Fullscreen Toggle */}
         <button
           onClick={toggleFullscreen}
-          title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen (Classroom Presentation)"}
+          title={isFullscreen ? t('header.fullscreenExitTitle') : t('header.fullscreenEnterTitle')}
           className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition border border-slate-700/60"
         >
           {isFullscreen ? <Minimize size={15} className="text-emerald-400" /> : <Maximize size={15} />}
         </button>
         </div>
 
+        {/* Language Toggle */}
+        <button
+          onClick={toggleLanguage}
+          title={t('common.languageToggleTitle')}
+          aria-label={t('common.languageToggleTitle')}
+          className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 hover:text-white transition border border-slate-700/60 text-xs font-semibold shrink-0"
+        >
+          <Languages size={14} />
+          <span>{t('common.languageToggleLabel')}</span>
+        </button>
+
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
-          title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+          title={theme === 'dark' ? t('header.switchToLightTitle') : t('header.switchToDarkTitle')}
           className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition border border-slate-700/60"
         >
           {theme === 'dark' ? <Moon size={15} className="text-sky-400" /> : <Sun size={15} className="text-amber-400" />}
@@ -188,12 +202,15 @@ const ScrollToTop: React.FC = () => {
 };
 
 export const App: React.FC = () => {
+  const language = useUIStore((s) => s.language);
+  const setLanguage = useUIStore((s) => s.setLanguage);
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
   const uiScale = useUIStore((s) => s.uiScale);
   const setUiScale = useUIStore((s) => s.setUiScale);
 
   React.useEffect(() => {
+    setLanguage(language);
     setTheme(theme);
     setUiScale(uiScale);
   }, []);

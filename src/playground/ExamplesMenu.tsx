@@ -3,6 +3,7 @@
 import React from 'react';
 import { CODE_EXAMPLES } from '../examples';
 import { CodeExample } from '../engine/types';
+import { useI18n } from '../i18n';
 import { X, BookMarked, Bug } from 'lucide-react';
 
 interface ExamplesMenuProps {
@@ -12,10 +13,28 @@ interface ExamplesMenuProps {
 }
 
 export const ExamplesMenu: React.FC<ExamplesMenuProps> = ({ isOpen, onClose, onSelectExample }) => {
+  const { t, tNodes } = useI18n();
   if (!isOpen) return null;
 
   // Group by chapter (3..7 are textbook chapters, 8 is Fix-the-Bug Challenges)
-  const chapters = [3, 4, 5, 6, 7, 8];
+  const chapters = [3, 4, 5, 6, 7, 8] as const;
+
+  const chapterSubtitle = (ch: typeof chapters[number]): string => {
+    switch (ch) {
+      case 3:
+        return t('examplesMenu.subtitles.ch3');
+      case 4:
+        return t('examplesMenu.subtitles.ch4');
+      case 5:
+        return t('examplesMenu.subtitles.ch5');
+      case 6:
+        return t('examplesMenu.subtitles.ch6');
+      case 7:
+        return t('examplesMenu.subtitles.ch7');
+      case 8:
+        return t('examplesMenu.subtitles.ch8');
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
@@ -24,7 +43,7 @@ export const ExamplesMenu: React.FC<ExamplesMenuProps> = ({ isOpen, onClose, onS
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
             <BookMarked size={18} />
-            <span>Kip Irvine Textbook Examples & Debugging Challenges</span>
+            <span>{t('examplesMenu.title')}</span>
           </div>
           <button
             onClick={onClose}
@@ -46,23 +65,13 @@ export const ExamplesMenu: React.FC<ExamplesMenuProps> = ({ isOpen, onClose, onS
                   {ch === 8 ? (
                     <span className="text-amber-400 font-bold flex items-center gap-1.5 normal-case text-xs">
                       <Bug size={14} />
-                      <span>🔧 "Fix the Bug" Interactive Debugging Challenges</span>
+                      <span>{t('examplesMenu.fixBugTitle')}</span>
                     </span>
                   ) : (
-                    <span>Chapter {ch}</span>
+                    <span>{tNodes('examplesMenu.chapterLabel', { chapter: ch })}</span>
                   )}
                   <span className="text-[10px] text-slate-500 font-normal">
-                    {ch === 3
-                      ? 'Assembly Fundamentals'
-                      : ch === 4
-                      ? 'Data Transfers & Arithmetic'
-                      : ch === 5
-                      ? 'Procedures & The Stack'
-                      : ch === 6
-                      ? 'Conditional Processing'
-                      : ch === 7
-                      ? 'Integer Arithmetic & Logic'
-                      : 'Hands-on Debugging Labs'}
+                    {chapterSubtitle(ch)}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

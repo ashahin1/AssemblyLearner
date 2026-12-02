@@ -1,6 +1,7 @@
 // COE224: Assembly Language Studio - Error Boundary Component
 
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { AppLanguage, getDictionary } from '../i18n/translate';
 
 interface Props {
   children: ReactNode;
@@ -38,8 +39,18 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      let lang: AppLanguage = 'en';
+      try {
+        if (typeof localStorage !== 'undefined' && localStorage.getItem('coe224_language') === 'ar') {
+          lang = 'ar';
+        }
+      } catch {}
+      const isAr = lang === 'ar';
+      const eb = getDictionary(lang).errorBoundary;
+
       return (
         <div
+          dir={isAr ? 'rtl' : 'ltr'}
           style={{
             minHeight: '100vh',
             backgroundColor: '#020617',
@@ -49,7 +60,7 @@ export class ErrorBoundary extends Component<Props, State> {
             alignItems: 'center',
             justifyContent: 'center',
             padding: '24px',
-            fontFamily: 'system-ui, -apple-system, sans-serif',
+            fontFamily: "'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, -apple-system, sans-serif",
           }}
         >
           <div
@@ -64,12 +75,13 @@ export class ErrorBoundary extends Component<Props, State> {
             }}
           >
             <h2 style={{ fontSize: '18px', fontWeight: 'bold', color: '#f87171', marginBottom: '8px' }}>
-              ⚠️ Studio Startup Notice
+              {eb.heading}
             </h2>
             <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '16px' }}>
-              An unexpected issue occurred while loading this view:
+              {eb.message}
             </p>
             <pre
+              dir="ltr"
               style={{
                 backgroundColor: '#020617',
                 color: '#fca5a5',
@@ -77,11 +89,12 @@ export class ErrorBoundary extends Component<Props, State> {
                 borderRadius: '8px',
                 fontSize: '12px',
                 overflowX: 'auto',
+                textAlign: 'left',
                 marginBottom: '20px',
                 border: '1px solid #1e293b',
               }}
             >
-              {this.state.error?.message || 'Unknown runtime error'}
+              {this.state.error?.message || eb.unknownError}
             </pre>
             <div style={{ display: 'flex', gap: '12px' }}>
               <button
@@ -97,7 +110,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   cursor: 'pointer',
                 }}
               >
-                Reload Studio
+                {eb.reloadStudio}
               </button>
               <button
                 onClick={this.handleResetStorage}
@@ -112,7 +125,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   cursor: 'pointer',
                 }}
               >
-                Reset Saved State & Reload
+                {eb.resetAndReload}
               </button>
             </div>
           </div>

@@ -3,9 +3,11 @@
 import React from 'react';
 import { useCPUStore } from '../store/cpuStore';
 import { useUIStore, RegisterDisplayFormat } from '../store/uiStore';
+import { useI18n } from '../i18n';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
 export const RegisterPanel: React.FC = () => {
+  const { t } = useI18n();
   const cpuState = useCPUStore((s) => s.cpuState);
   const changedRegisters = useCPUStore((s) => s.changedRegisters);
   const registerFormat = useUIStore((s) => s.registerFormat);
@@ -39,30 +41,31 @@ export const RegisterPanel: React.FC = () => {
   };
 
   const generalRegs = [
-    { name: 'eax', sub16: 'ax', subHigh: 'ah', subLow: 'al', label: 'Accumulator' },
-    { name: 'ebx', sub16: 'bx', subHigh: 'bh', subLow: 'bl', label: 'Base' },
-    { name: 'ecx', sub16: 'cx', subHigh: 'ch', subLow: 'cl', label: 'Counter' },
-    { name: 'edx', sub16: 'dx', subHigh: 'dh', subLow: 'dl', label: 'Data / I/O' },
+    { name: 'eax', sub16: 'ax', subHigh: 'ah', subLow: 'al', label: t('panels.registers.names.eax') },
+    { name: 'ebx', sub16: 'bx', subHigh: 'bh', subLow: 'bl', label: t('panels.registers.names.ebx') },
+    { name: 'ecx', sub16: 'cx', subHigh: 'ch', subLow: 'cl', label: t('panels.registers.names.ecx') },
+    { name: 'edx', sub16: 'dx', subHigh: 'dh', subLow: 'dl', label: t('panels.registers.names.edx') },
   ];
 
   const pointerRegs = [
-    { name: 'esi', label: 'Source Index' },
-    { name: 'edi', label: 'Destination Index' },
-    { name: 'ebp', label: 'Base Pointer (Stack Frame)' },
-    { name: 'esp', label: 'Stack Pointer (TOS)' },
+    { name: 'esi', label: t('panels.registers.names.esi') },
+    { name: 'edi', label: t('panels.registers.names.edi') },
+    { name: 'ebp', label: t('panels.registers.names.ebp') },
+    { name: 'esp', label: t('panels.registers.names.esp') },
   ];
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-lg p-3 shadow-lg flex flex-col h-full">
       {/* Panel Header */}
       <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 text-xs">
-        <span className="font-semibold text-slate-200 tracking-wider uppercase">CPU Registers</span>
-        <div className="flex bg-slate-950 p-0.5 rounded border border-slate-800">
+        <span className="font-semibold text-slate-200 tracking-wider uppercase">{t('panels.registers.title')}</span>
+        <div dir="ltr" className="flex bg-slate-950 p-0.5 rounded border border-slate-800">
           {(['hex', 'unsigned', 'signed', 'binary'] as RegisterDisplayFormat[]).map((fmt) => (
             <button
               key={fmt}
               onClick={() => setRegisterFormat(fmt)}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition ${
+              title={t(`panels.registers.formatTooltips.${fmt}`)}
+              className={`px-1.5 py-0.5 rounded text-[10px] font-medium font-mono transition ${
                 registerFormat === fmt ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -73,7 +76,7 @@ export const RegisterPanel: React.FC = () => {
       </div>
 
       {/* Registers List */}
-      <div className="flex-1 overflow-y-auto space-y-2 pr-1 font-mono text-xs">
+      <div className="flex-1 overflow-y-auto space-y-2 pe-1 text-xs">
         {/* General Purpose 32/16/8-bit */}
         <div className="space-y-1.5">
           {generalRegs.map(({ name, sub16, subHigh, subLow, label }) => {
@@ -98,11 +101,11 @@ export const RegisterPanel: React.FC = () => {
                   onClick={() => toggleRegisterExpansion(name)}
                 >
                   <div className="flex items-center gap-1.5">
-                    {isExpanded ? <ChevronDown size={14} className="text-slate-500" /> : <ChevronRight size={14} className="text-slate-500" />}
-                    <span className="font-bold text-sky-400 uppercase">{name}</span>
+                    {isExpanded ? <ChevronDown size={14} className="text-slate-500" /> : <ChevronRight size={14} className="text-slate-500 rtl:rotate-180" />}
+                    <span dir="ltr" className="font-mono font-bold text-sky-400 uppercase">{name}</span>
                     <span className="text-[10px] text-slate-500 hidden sm:inline">({label})</span>
                   </div>
-                  <span className={`font-semibold tracking-wider ${isChanged ? 'text-amber-400 font-bold' : 'text-slate-100'}`}>
+                  <span dir="ltr" className={`font-mono font-semibold tracking-wider ${isChanged ? 'text-amber-400 font-bold' : 'text-slate-100'}`}>
                     {formatValue(val32, 32, registerFormat)}
                   </span>
                 </div>
@@ -111,17 +114,23 @@ export const RegisterPanel: React.FC = () => {
                 {isExpanded && (
                   <div className="px-3 pb-2 pt-1 border-t border-slate-800/60 bg-slate-900/50 space-y-1 text-[11px]">
                     <div className="flex items-center justify-between text-slate-400">
-                      <span className="text-teal-400 font-medium">{sub16.toUpperCase()} (16-bit)</span>
-                      <span>{formatValue(val16, 16, registerFormat)}</span>
+                      <span className="text-teal-400 font-medium">
+                        <bdi dir="ltr" className="font-mono">{sub16.toUpperCase()}</bdi> ({t('panels.registers.sub16')})
+                      </span>
+                      <span dir="ltr" className="font-mono">{formatValue(val16, 16, registerFormat)}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2 pt-0.5 border-t border-slate-800/40 text-[10px]">
                       <div className="flex items-center justify-between text-slate-400">
-                        <span className="text-purple-400">{subHigh.toUpperCase()} (High 8)</span>
-                        <span>{formatValue(valH, 8, registerFormat)}</span>
+                        <span className="text-purple-400">
+                          <bdi dir="ltr" className="font-mono">{subHigh.toUpperCase()}</bdi> ({t('panels.registers.high8')})
+                        </span>
+                        <span dir="ltr" className="font-mono">{formatValue(valH, 8, registerFormat)}</span>
                       </div>
                       <div className="flex items-center justify-between text-slate-400">
-                        <span className="text-emerald-400">{subLow.toUpperCase()} (Low 8)</span>
-                        <span>{formatValue(valL, 8, registerFormat)}</span>
+                        <span className="text-emerald-400">
+                          <bdi dir="ltr" className="font-mono">{subLow.toUpperCase()}</bdi> ({t('panels.registers.low8')})
+                        </span>
+                        <span dir="ltr" className="font-mono">{formatValue(valL, 8, registerFormat)}</span>
                       </div>
                     </div>
                   </div>
@@ -147,10 +156,10 @@ export const RegisterPanel: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-sky-400 uppercase">{name}</span>
+                  <span dir="ltr" className="font-mono font-bold text-sky-400 uppercase">{name}</span>
                   <span className="text-[10px] text-slate-500 hidden sm:inline">({label})</span>
                 </div>
-                <span className={`font-semibold tracking-wider ${isChanged ? 'text-amber-400 font-bold' : 'text-slate-100'}`}>
+                <span dir="ltr" className={`font-mono font-semibold tracking-wider ${isChanged ? 'text-amber-400 font-bold' : 'text-slate-100'}`}>
                   {formatValue(val, 32, registerFormat)}
                 </span>
               </div>

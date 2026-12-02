@@ -40,13 +40,30 @@ const ch2Questions: QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'L1 cache access takes 1 clock cycle. Accessing external DRAM over system buses takes dozens or hundreds of cycles. L1 cache keeps frequently executed loops running at peak CPU speed.'
+  },
+  {
+    id: 'ch2-q5',
+    question: 'In 32-bit IA-32 Protected Mode, how much flat linear memory can a program directly address?',
+    options: ['Up to 4 GB (32-bit addresses)', '1 MB (20-bit real-mode limit)', '64 KB (single 16-bit segment)', '16 MB'],
+    correctIndex: 0,
+    explanation: 'With 32-bit addresses (2^32 bytes), Protected Mode provides a flat linear address space up to 4 GB with hardware memory protection and paging.'
+  },
+  {
+    id: 'ch2-q6',
+    question: 'Which three 16-bit Segment Registers hold pointers to the Code, Data, and Stack memory segments?',
+    options: ['CS, DS, and SS', 'EAX, EBX, and ECX', 'ESI, EDI, and EBP', 'ST(0), ST(1), and ST(2)'],
+    correctIndex: 0,
+    explanation: 'CS (Code Segment), DS (Data Segment), and SS (Stack Segment) track segment base descriptors (with ES, FS, GS as extra segments), whereas ST(0)–ST(7) form the x87 FPU stack.'
   }
 ];
+
+type CpuModeKey = 'protected' | 'real' | 'v8086' | 'smm';
 
 export const Ch2Page: React.FC = () => {
   const { t, tNodes } = useI18n();
   const [eaxVal, setEaxVal] = useState<number>(0x12345678);
   const [cycleStep, setCycleStep] = useState<number>(0);
+  const [cpuMode, setCpuMode] = useState<CpuModeKey>('protected');
 
   const hex32 = eaxVal.toString(16).toUpperCase().padStart(8, '0');
   const axVal = eaxVal & 0xffff;
@@ -391,6 +408,59 @@ END main
                 </>
               )}
             </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Widget 3: IA-32 Execution Modes, System/FPU Registers & I/O Privilege (Ch 2.1.4–2.5) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+            <Cpu size={18} />
+            <span>{t('chapters.ch2.w3Title')}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(['protected', 'real', 'v8086', 'smm'] as CpuModeKey[]).map((m) => (
+              <button
+                key={m}
+                onClick={() => setCpuMode(m)}
+                className={`px-2.5 py-1 text-xs rounded font-semibold border transition ${
+                  cpuMode === m
+                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                }`}
+              >
+                {t(`chapters.ch2.modes.${m}Btn`)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-emerald-300 text-sm">{t(`chapters.ch2.modes.${cpuMode}Title`)}</span>
+            <span dir="ltr" className="font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-300">
+              {t(`chapters.ch2.modes.${cpuMode}Limit`)}
+            </span>
+          </div>
+          <p className="text-slate-300 leading-relaxed">{tNodes(`chapters.ch2.modes.${cpuMode}Desc`)}</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="font-bold text-sky-400 block">{t('chapters.ch2.segTitle')}</span>
+            <p dir="ltr" className="font-mono text-[11px] text-sky-300">CS, DS, SS, ES, FS, GS</p>
+            <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch2.segDesc')}</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="font-bold text-purple-400 block">{t('chapters.ch2.fpuTitle')}</span>
+            <p dir="ltr" className="font-mono text-[11px] text-purple-300">ST(0)..ST(7) • RAX (64-bit)</p>
+            <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch2.fpuDesc')}</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="font-bold text-amber-400 block">{t('chapters.ch2.ioTitle')}</span>
+            <p dir="ltr" className="font-mono text-[11px] text-amber-300">App → OS API → BIOS → Ports</p>
+            <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch2.ioDesc')}</p>
           </div>
         </div>
       </div>

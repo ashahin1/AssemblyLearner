@@ -71,6 +71,111 @@ export class FlagEngine {
   }
 
   /**
+   * Computes flags for ADC operation: dest + src + oldFlags.CF = result
+   */
+  static computeAdcFlags(
+    dest: number,
+    src: number,
+    size: 1 | 2 | 4,
+    oldFlags: Flags = DEFAULT_FLAGS
+  ): { flags: Flags; diagnostics: FlagDiagnostic[]; result: number } {
+    const mask = size === 1 ? 0xff : size === 2 ? 0xffff : 0xffffffff;
+    const signBit = size === 1 ? 0x80 : size === 2 ? 0x8000 : 0x80000000;
+    const maxVal = mask;
+    const carryIn = oldFlags.CF;
+
+    const uDest = (dest & mask) >>> 0;
+    const uSrc = (src & mask) >>> 0;
+
+    const rawResult = uDest + uSrc + carryIn;
+    const result = (rawResult & mask) >>> 0;
+
+    const zf: 0 | 1 = result === 0 ? 1 : 0;
+    const sf: 0 | 1 = (result & signBit) !== 0 ? 1 : 0;
+    const cf: 0 | 1 = rawResult > maxVal ? 1 : 0;
+
+    const destSign = (uDest & signBit) !== 0;
+    const srcSign = (uSrc & signBit) !== 0;
+    const resSign = (result & signBit) !== 0;
+    const of: 0 | 1 = destSign === srcSign && destSign !== resSign ? 1 : 0;
+
+    const pf = this.computePF(result);
+    const af: 0 | 1 = ((uDest & 0x0f) + (uSrc & 0x0f) + carryIn > 0x0f) ? 1 : 0;
+
+    const newFlags: Flags = {
+      ...oldFlags,
+      ZF: zf,
+      SF: sf,
+      CF: cf,
+      OF: of,
+      PF: pf,
+      AF: af,
+    };
+
+    const diagnostics = this.generateDiagnostics('ADC', oldFlags, newFlags, {
+      dest: uDest,
+      src: uSrc,
+      result,
+      size,
+    });
+
+    return { flags: newFlags, diagnostics, result };
+  }
+
+  /**
+   * Computes flags for SBB operation: dest - src - oldFlags.CF = result
+   */
+  static computeSbbFlags(
+    dest: number,
+    src: number,
+    size: 1 | 2 | 4,
+    oldFlags: Flags = DEFAULT_FLAGS
+  ): { flags: Flags; diagnostics: FlagDiagnostic[]; result: number } {
+    const mask = size === 1 ? 0xff : size === 2 ? 0xffff : 0xffffffff;
+    const signBit = size === 1 ? 0x80 : size === 2 ? 0x8000 : 0x80000000;
+    const borrowIn = oldFlags.CF;
+
+    const uDest = (dest & mask) >>> 0;
+    const uSrc = (src & mask) >>> 0;
+
+    const rawResult = uDest - uSrc - borrowIn;
+    const result = (rawResult & mask) >>> 0;
+
+    const zf: 0 | 1 = result === 0 ? 1 : 0;
+    const sf: 0 | 1 = (result & signBit) !== 0 ? 1 : 0;
+    const cf: 0 | 1 = uDest < uSrc + borrowIn ? 1 : 0;
+
+    // Signed range check for two's complement overflow
+    const toSigned = (v: number) => ((v & signBit) !== 0 ? v - (mask + 1) : v);
+    const signedDiff = toSigned(uDest) - toSigned(uSrc) - borrowIn;
+    const minSigned = -signBit;
+    const maxSigned = signBit - 1;
+    const of: 0 | 1 = signedDiff < minSigned || signedDiff > maxSigned ? 1 : 0;
+
+    const pf = this.computePF(result);
+    const af: 0 | 1 = ((uDest & 0x0f) < ((uSrc & 0x0f) + borrowIn)) ? 1 : 0;
+
+    const newFlags: Flags = {
+      ...oldFlags,
+      ZF: zf,
+      SF: sf,
+      CF: cf,
+      OF: of,
+      PF: pf,
+      AF: af,
+    };
+
+    const diagnostics = this.generateDiagnostics('SBB', oldFlags, newFlags, {
+      dest: uDest,
+      src: uSrc,
+      result,
+      size,
+    });
+
+    return { flags: newFlags, diagnostics, result };
+  }
+
+  /**
    * Computes flags for SUB or CMP operation: dest - src = result
    */
   static computeSubFlags(
@@ -232,7 +337,7 @@ export class FlagEngine {
 
     // CF explanation
     if (newF.CF !== oldF.CF) {
-      if (op === 'ADD') {
+      if (op === 'ADD' || op === 'ADC') {
         list.push({
           flag: 'CF',
           oldValue: oldF.CF,
@@ -244,7 +349,7 @@ export class FlagEngine {
           reasonKey: newF.CF === 1 ? 'engine.flags.cfAddSet' : 'engine.flags.cfAddCleared',
           reasonParams: newF.CF === 1 ? { bits: ctx.size * 8 } : undefined,
         });
-      } else if (op === 'SUB' || op === 'CMP') {
+      } else if (op === 'SUB' || op === 'SBB' || op === 'CMP') {
         const destHex = `${ctx.dest.toString(16).toUpperCase()}h`;
         const srcHex = `${ctx.src.toString(16).toUpperCase()}h`;
         list.push({

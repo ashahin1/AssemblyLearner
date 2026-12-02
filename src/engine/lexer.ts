@@ -91,6 +91,21 @@ export class Lexer {
         this.advance();
         continue;
       }
+      if (ch === '<') {
+        tokens.push({ type: TokenType.LANGLE, value: '<', line: this.line, column: this.col });
+        this.advance();
+        continue;
+      }
+      if (ch === '>') {
+        tokens.push({ type: TokenType.RANGLE, value: '>', line: this.line, column: this.col });
+        this.advance();
+        continue;
+      }
+      if (ch === '%') {
+        tokens.push({ type: TokenType.OPERATOR, value: '%', line: this.line, column: this.col });
+        this.advance();
+        continue;
+      }
 
       // Operators
       if (ch === '+') {
@@ -132,7 +147,8 @@ export class Lexer {
       }
 
       if (this.isAlphaOrSpecial(ch)) {
-        tokens.push(this.readIdentifierOrKeyword());
+        const atLineStart = tokens.length === 0 || tokens[tokens.length - 1].type === TokenType.NEWLINE;
+        tokens.push(this.readIdentifierOrKeyword(atLineStart));
         continue;
       }
 
@@ -229,7 +245,7 @@ export class Lexer {
     };
   }
 
-  private readIdentifierOrKeyword(): Token {
+  private readIdentifierOrKeyword(atLineStart: boolean = false): Token {
     const startLine = this.line;
     const startCol = this.col;
     let text = '';
@@ -240,6 +256,21 @@ export class Lexer {
     }
 
     const lower = text.toLowerCase();
+
+    // Standalone '$' location counter vs identifier starting with '$'
+    if (lower === '$') {
+      return {
+        type: TokenType.IDENTIFIER,
+        value: '$',
+        line: startLine,
+        column: startCol,
+      };
+    }
+
+    // 0. Block Comment: COMMENT <delim>...<delim>
+    if (atLineStart && lower === 'comment') {
+      return this.readBlockComment(text, startLine, startCol);
+    }
 
     // 1. Register? (Checked first so ah, bh, ch, dh are never misidentified as hex numbers)
     if (ALL_REGISTERS.includes(lower as any)) {
@@ -283,20 +314,8 @@ export class Lexer {
       };
     }
 
-    // 4. Hex number fallback (e.g. 0FFh or FFh if not a register/instruction)
-    if (/^[0-9a-f]+h$/i.test(text)) {
-      const num = this.parseMASMNumber(text);
-      if (num !== null) {
-        return {
-          type: TokenType.NUMBER,
-          value: text,
-          numericValue: num,
-          line: startLine,
-          column: startCol,
-        };
-      }
-    }
-
+    // Strict MASM Rule: hex constants starting with A-F MUST have a leading '0' (e.g. 0FFh, 0A5h).
+    // Leave un-prefixed tokens such as FFh as IDENTIFIER so the parser diagnoses the trap explicitly.
     return {
       type: TokenType.IDENTIFIER,
       value: text,
@@ -305,19 +324,61 @@ export class Lexer {
     };
   }
 
+  private readBlockComment(keyword: string, startLine: number, startCol: number): Token {
+    let raw = keyword;
+    while (this.pos < this.source.length && (this.source[this.pos] === ' ' || this.source[this.pos] === '\t' || this.source[this.pos] === '\r')) {
+      raw += this.source[this.pos];
+      this.advance();
+    }
+
+    if (this.pos >= this.source.length || this.source[this.pos] === '\n') {
+      return {
+        type: TokenType.COMMENT,
+        value: raw,
+        line: startLine,
+        column: startCol,
+      };
+    }
+
+    const delim = this.source[this.pos];
+    raw += delim;
+    this.advance();
+
+    while (this.pos < this.source.length) {
+      const ch = this.source[this.pos];
+      raw += ch;
+      if (ch === '\n') {
+        this.pos++;
+        this.line++;
+        this.col = 1;
+        continue;
+      }
+      this.advance();
+      if (ch === delim) {
+        // Consume remainder of closing line per MASM COMMENT rule
+        while (this.pos < this.source.length && this.source[this.pos] !== '\n') {
+          raw += this.source[this.pos];
+          this.advance();
+        }
+        break;
+      }
+    }
+
+    return {
+      type: TokenType.COMMENT,
+      value: raw,
+      line: startLine,
+      column: startCol,
+    };
+  }
+
   private parseMASMNumber(text: string): number | null {
     const raw = text.toLowerCase();
 
-    // 0x... hex prefix
-    if (raw.startsWith('0x')) {
-      const parsed = parseInt(raw.slice(2), 16);
-      return isNaN(parsed) ? null : (parsed >>> 0);
-    }
-
-    // ...h hex suffix
+    // Strict MASM does not support C-style 0x... hex prefixes (only trailing 'h')
     if (raw.endsWith('h')) {
       const hexStr = raw.slice(0, -1);
-      if (/^[0-9a-f]+$/i.test(hexStr)) {
+      if (/^[0-9][0-9a-f]*$/i.test(hexStr)) {
         const parsed = parseInt(hexStr, 16);
         return isNaN(parsed) ? null : (parsed >>> 0);
       }

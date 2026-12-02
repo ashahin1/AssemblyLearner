@@ -63,7 +63,7 @@ npm install
 # Run Vite dev server with Hot Module Replacement
 npm run dev
 
-# Run Vitest test suite (all 72 automated unit & integration tests across 11 test suites)
+# Run Vitest test suite (all 94 automated unit & integration tests across 12 test suites)
 npm test
 
 # Build single-file bundle and distribution package
@@ -120,7 +120,7 @@ The repository is pre-configured for continuous hosting and automated deployment
 
 ### Method A: Automated GitHub Actions (Active)
 The repository includes [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml):
-1. Whenever commits are pushed to `main`, GitHub Actions automatically runs all 72 unit and integration tests across 11 test suites, compiles the production bundle, and deploys directly to:
+1. Whenever commits are pushed to `main`, GitHub Actions automatically runs all 94 unit and integration tests across 12 test suites, compiles the production bundle, and deploys directly to:
    **[https://ashahin1.github.io/AssemblyLearner/](https://ashahin1.github.io/AssemblyLearner/)**
 2. In the repository settings (**Settings** $\to$ **Pages**), **Build and deployment $\to$ Source** is set to **GitHub Actions**.
 

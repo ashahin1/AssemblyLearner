@@ -6,11 +6,13 @@ import { ALL_REGISTERS, INSTRUCTIONS, DIRECTIVES } from '../engine/constants';
 
 interface State {
   inComment: boolean;
+  commentDelimiter: string | null;
 }
 
 export const masmLanguage = StreamLanguage.define<State>({
   name: 'masm',
-  startState: () => ({ inComment: false }),
+  startState: () => ({ inComment: false, commentDelimiter: null }),
+  copyState: (state) => ({ ...state }),
   tokenTable: {
     comment: tags.comment,
     string: tags.string,
@@ -21,13 +23,48 @@ export const masmLanguage = StreamLanguage.define<State>({
     label: tags.labelName,
     variable: tags.variableName,
   },
-  token: (stream: StringStream): string | null => {
+  token: (stream: StringStream, state: State): string | null => {
+    // Active multi-line COMMENT block
+    if (state.commentDelimiter) {
+      while (!stream.eol()) {
+        const ch = stream.next();
+        if (ch === state.commentDelimiter) {
+          state.commentDelimiter = null;
+          stream.skipToEnd();
+          break;
+        }
+      }
+      return 'comment';
+    }
+
+    const atLineStart = stream.sol();
+
     // Skip spaces
     if (stream.eatSpace()) return null;
 
     // Comments (; ...)
     if (stream.peek() === ';') {
       stream.skipToEnd();
+      return 'comment';
+    }
+
+    // Block comment directive at start of statement: COMMENT <delim>...<delim>
+    if (atLineStart && stream.match(/^comment(?=\s+\S)/i)) {
+      stream.eatSpace();
+      const delim = stream.next();
+      if (delim) {
+        let closed = false;
+        while (!stream.eol()) {
+          if (stream.next() === delim) {
+            closed = true;
+            stream.skipToEnd();
+            break;
+          }
+        }
+        if (!closed) {
+          state.commentDelimiter = delim;
+        }
+      }
       return 'comment';
     }
 
@@ -41,25 +78,30 @@ export const masmLanguage = StreamLanguage.define<State>({
       return 'string';
     }
 
-    // Directives starting with dot (.data, .code, .stack, .model)
+    // Directives starting with dot (.data, .data?, .code, .stack, .model)
     if (stream.peek() === '.') {
       if (stream.match(/^\.[a-zA-Z_?][a-zA-Z0-9_?]*/)) {
         return 'typeName';
       }
     }
 
-    // Numbers: hex (0FFh, 1234h, 0x12), binary (1010b), decimal
+    // Standalone location counter '$'
+    if (stream.match(/^\$(?![a-zA-Z0-9_?@$])/)) {
+      return 'atom';
+    }
+
+    // Numbers: strict MASM radix (leading 0-9 hex 0FFh, binary 1010b, octal 42o/q, decimal 26d/26)
     if (
-      stream.match(/^0x[0-9a-fA-F]+/i) ||
-      stream.match(/^[0-9][0-9a-fA-F]*[hH]/) ||
-      stream.match(/^[01]+[bB]/) ||
-      stream.match(/^[0-9]+[dD]?/)
+      stream.match(/^[0-9][0-9a-fA-F]*[hH]\b/) ||
+      stream.match(/^[01]+[bB]\b/) ||
+      stream.match(/^[0-7]+[oOqQ]\b/) ||
+      stream.match(/^[0-9]+[dD]?\b/)
     ) {
       return 'number';
     }
 
     // Identifiers, Registers, Instructions, Directives
-    const match = stream.match(/^[a-zA-Z_?@][a-zA-Z0-9_?@]*/);
+    const match = stream.match(/^[a-zA-Z_?@$][a-zA-Z0-9_?@$]*/);
     if (match) {
       const word = (match as any)[0].toLowerCase();
 
@@ -82,11 +124,6 @@ export const masmLanguage = StreamLanguage.define<State>({
       // 3. Directives & Types (BYTE, WORD, DWORD, PROC, ENDP, OFFSET, PTR, DUP)
       if (DIRECTIVES.includes(word as any)) {
         return 'typeName';
-      }
-
-      // Fallback: hex starting with letter without 0 (rare fallback)
-      if (/^[0-9a-f]+h$/i.test(word)) {
-        return 'number';
       }
 
       return 'variable';

@@ -47,6 +47,10 @@ export const enModules = {
       title: 'Register Inspection (DumpRegs)',
       description: 'Demonstrates loading values into 32-bit registers and calling DumpRegs to view CPU state.',
     },
+    'ch3-location-counter': {
+      title: 'Location Counter ($), ALIGN & TEXTEQU',
+      description: 'Uses $ - list to compute array length dynamically alongside TEXTEQU, ALIGN, and LABEL.',
+    },
     'ch4-little-endian': {
       title: 'Little-Endian Memory Storage',
       description: 'Demonstrates how a 32-bit DWORD is stored in reverse byte order (least significant byte first).',
@@ -67,9 +71,17 @@ export const enModules = {
       title: 'Procedure Call & Return (CALL / RET)',
       description: 'Declares a custom procedure SumThree and calls it from main.',
     },
+    'ch5-irvine-strings': {
+      title: 'Irvine32 String Helpers (Str_copy, Str_trim, Str_ucase)',
+      description: 'Copies, trims trailing characters, converts to uppercase, and compares two strings.',
+    },
     'ch6-cmp-jump': {
       title: 'Conditional Branching (CMP and Jcc)',
       description: 'Simulates an if-else structure: finding the larger of two numbers.',
+    },
+    'ch6-xor-cipher': {
+      title: 'Symmetric XOR Cipher & LOOPE Scan',
+      description: 'Encrypts and restores text with XOR, guards loops with JECXZ, and scans with LOOPE.',
     },
     'ch7-bitwise-shifts': {
       title: 'Fast Multiplication via Bit Shifting (SHL)',
@@ -78,6 +90,10 @@ export const enModules = {
     'ch7-mul-div': {
       title: 'Integer Multiplication & Division (MUL / DIV)',
       description: 'Demonstrates 32-bit multiplication (EDX:EAX) and division with quotient in EAX and remainder in EDX.',
+    },
+    'ch7-extended-adc': {
+      title: '64-Bit Extended Addition (ADC, RCL & SHLD)',
+      description: 'Demonstrates 64-bit carry propagation via ADC, carry rotation via STC/RCL, and double shifts via SHLD.',
     },
     'bug-ch4-mem-to-mem': {
       title: 'Bug 1: Illegal Mem-to-Mem & Hex Trap (Ch 4)',
@@ -126,6 +142,16 @@ export const enModules = {
       ],
       explanation: "The MSB (Bit 7 in an 8-bit integer, Bit 31 in a 32-bit integer) is the sign bit. If MSB=1, the value is negative in two's complement.",
     },
+    'ch1-q5': {
+      question: 'In a 2-to-1 Multiplexer implementing (Y AND S) OR (X AND NOT S), what is the output Z when X=1, Y=0, and selector S=1?',
+      options: ['0 (selects Y)', '1 (selects X)', '1 (always high)', 'Undefined without Carry Flag'],
+      explanation: 'When S=1, NOT S=0, so (X AND 0) becomes 0 and the expression reduces to Y (0). Selector S=1 routes input Y to output Z.',
+    },
+    'ch1-q6': {
+      question: 'What is the numeric difference between uppercase ASCII "A" (41h = 65) and lowercase ASCII "a" (61h = 97)?',
+      options: ['20h (32 decimal, bit 5 toggled)', '10h (16 decimal, bit 4 toggled)', '01h (1 decimal)', '40h (64 decimal)'],
+      explanation: 'ASCII uppercase letters (41h–5Ah) and lowercase letters (61h–7Ah) differ exclusively at Bit 5 (value 20h = 32 decimal).',
+    },
     'ch2-q1': {
       question: 'If EAX currently holds 12345678h, and we execute "mov al, 0AAh", what is the new value of EAX?',
       options: ['123456AAh', '000000AAh', '1234AA78h', 'AA345678h'],
@@ -145,6 +171,16 @@ export const enModules = {
       question: 'During the Instruction Execution Cycle, which register holds the memory address of the NEXT instruction to be fetched?',
       options: ['EIP (Instruction Pointer)', 'ESP (Stack Pointer)', 'EBP (Base Pointer)', 'EAX (Accumulator)'],
       explanation: 'EIP (Extended Instruction Pointer) always points to the next machine instruction to be fetched and decoded by the Control Unit.',
+    },
+    'ch2-q5': {
+      question: 'In 32-bit IA-32 Protected Mode, how much flat linear memory can a program directly address?',
+      options: ['Up to 4 GB (32-bit addresses)', '1 MB (20-bit real-mode limit)', '64 KB (single 16-bit segment)', '16 MB'],
+      explanation: 'With 32-bit addresses (2^32 bytes), Protected Mode provides a flat linear address space up to 4 GB with hardware memory protection and paging.',
+    },
+    'ch2-q6': {
+      question: 'Which three 16-bit Segment Registers hold pointers to the Code, Data, and Stack memory segments?',
+      options: ['CS, DS, and SS', 'EAX, EBX, and ECX', 'ESI, EDI, and EBP', 'ST(0), ST(1), and ST(2)'],
+      explanation: 'CS (Code Segment), DS (Data Segment), and SS (Stack Segment) track segment base descriptors (with ES, FS, GS as extra segments), whereas ST(0)–ST(7) form the x87 FPU stack.',
     },
     'ch3-q1': {
       question: 'Why does the MASM instruction "mov eax, A5h" fail to assemble with an error?',
@@ -181,6 +217,21 @@ export const enModules = {
       ],
       explanation: 'Directives (like .data, DWORD, PROC, ENDP) are instructions for MASM itself during assembly time to structure memory and segments. Instructions (like MOV, ADD) are translated directly into binary opcodes executed by the CPU hardware.',
     },
+    'ch3-q5': {
+      question: 'Given "list DWORD 10, 20, 30, 40" immediately followed by "ListCount = ($ - list) / 4", what value does ListCount evaluate to?',
+      options: ['4', '16', '1', '40'],
+      explanation: 'The location counter "$" marks the current byte offset right after list (16 bytes past list). Thus ($ - list) = 16, and dividing by 4 bytes/DWORD yields 4 elements.',
+    },
+    'ch3-q6': {
+      question: 'Which statement accurately compares symbolic constants defined with "=" versus "EQU" in MASM?',
+      options: [
+        'Numeric constants defined with "=" can be redefined later in the source file, whereas EQU constants cannot be redefined',
+        'EQU constants can only hold numeric values while "=" can hold arbitrary strings',
+        '"=" allocates 4 bytes in .data while EQU allocates 1 byte',
+        'Both "=" and EQU are forbidden inside the .data segment',
+      ],
+      explanation: 'MASM treats "=" as a redefinable numeric equate (e.g., COUNT = COUNT + 1), while EQU creates a permanent symbolic constant that triggers an error if redefined.',
+    },
     'ch4-q1': {
       question: 'Why is the instruction "mov var1, var2" rejected by the x86 assembler?',
       options: [
@@ -205,6 +256,16 @@ export const enModules = {
       question: 'Given "arr WORD 10, 20, 30, 40", what are TYPE arr, LENGTHOF arr, and SIZEOF arr respectively?',
       options: ['2, 4, 8', '4, 4, 16', '2, 8, 16', '1, 4, 4'],
       explanation: 'Each WORD is 2 bytes (TYPE=2). There are 4 elements (LENGTHOF=4). Total bytes SIZEOF = TYPE × LENGTHOF = 2 × 4 = 8 bytes.',
+    },
+    'ch4-q5': {
+      question: 'Which EFLAGS bit is deliberately NOT modified by the INC and DEC instructions?',
+      options: ['Carry Flag (CF)', 'Zero Flag (ZF)', 'Sign Flag (SF)', 'Overflow Flag (OF)'],
+      explanation: 'INC and DEC update ZF, SF, OF, AF, and PF, but leave CF untouched so multi-word addition loops can increment pointers without destroying the Carry Flag.',
+    },
+    'ch4-q6': {
+      question: 'Given "val16 LABEL WORD" placed immediately before "val32 DWORD 12345678h" on Little-Endian x86, what does "mov ax, val16" load?',
+      options: ['5678h', '1234h', '7856h', '3412h'],
+      explanation: 'val16 shares the exact starting address (+0) of val32 with zero extra bytes allocated. Because x86 stores Little-Endian bytes 78h, 56h, 34h, 12h, reading a WORD at +0 returns 5678h.',
     },
     'ch5-q1': {
       question: 'If ESP currently equals 0012FFF0h and the CPU executes "push eax", what is the new value of ESP?',
@@ -241,6 +302,21 @@ export const enModules = {
       ],
       explanation: 'USES generates PUSH instructions in left-to-right order at procedure entry and matching POP instructions in reverse LIFO order right before RET.',
     },
+    'ch5-q5': {
+      question: 'Suppose main calls Sub1, which then calls Sub2. What return address sits at the very top of the stack [ESP] while executing inside Sub2?',
+      options: [
+        "The return address back into Sub1 (so Sub2 RET returns to Sub1 first)",
+        'The return address back into main',
+        'Both return addresses merged into EBP',
+        'Zero until RET executes',
+      ],
+      explanation: "Nested CALLs stack return addresses in LIFO order: main pushes its return address first, then Sub1 calls Sub2 pushing Sub1's return address on top at [ESP].",
+    },
+    'ch5-q6': {
+      question: "Which Irvine32 procedure checks whether AL holds an ASCII decimal digit ('0'..'9') and reports the result in the Zero Flag (ZF = 1)?",
+      options: ['IsDigit', 'WriteInt', 'Str_compare', 'ParseDecimal32'],
+      explanation: "IsDigit inspects AL and sets ZF = 1 when AL is between 30h ('0') and 39h ('9'), or clears ZF = 0 otherwise.",
+    },
     'ch6-q1': {
       question: 'After executing "mov eax, -5" followed by "cmp eax, 10", which jump instruction will correctly branch to Target if EAX is treated as a SIGNED integer?',
       options: ['JG Target (or JL if checking <)', 'JA Target (Jump if Above)', 'JAE Target (Jump if Above or Equal)', 'JC Target (Jump if Carry)'],
@@ -266,6 +342,26 @@ export const enModules = {
       options: ['ZF = 1, CF = 0', 'ZF = 0, CF = 1', 'ZF = 1, CF = 1', 'ZF = 0, CF = 0'],
       explanation: 'CMP performs 50 - 50 = 0. Since the result is 0, ZF = 1. Since 50 >= 50 (no unsigned borrow needed), CF = 0.',
     },
+    'ch6-q5': {
+      question: 'Which two conditions must BOTH remain true for "LOOPE Target" to decrement ECX and keep jumping back to Target?',
+      options: [
+        'ECX != 0 after decrement AND Zero Flag ZF = 1',
+        'ECX != 0 AND Carry Flag CF = 1',
+        'ECX == 0 OR Zero Flag ZF = 0',
+        'Overflow Flag OF = 0 AND Sign Flag SF = 1',
+      ],
+      explanation: 'LOOPE (Loop While Equal / LOOPZ) decrements ECX by 1 and jumps only if ECX != 0 AND ZF = 1. Use LOOPNE/LOOPNZ to repeat while ZF = 0.',
+    },
+    'ch6-q6': {
+      question: 'Why does Kip Irvine recommend placing "JECXZ Done" immediately before entering a LOOP block?',
+      options: [
+        'If ECX starts at 0, LOOP decrements ECX first (0 -> FFFFFFFFh), causing ~4.29 billion unwanted iterations',
+        'JECXZ automatically initializes ECX with the array length',
+        'LOOP fails to assemble unless JECXZ appears above it',
+        'JECXZ sets the Zero Flag before CMP runs',
+      ],
+      explanation: 'Because LOOP decrements ECX before testing whether ECX == 0, entering a LOOP with ECX = 0 wraps it to FFFFFFFFh! JECXZ jumps past the loop cleanly when ECX is 0.',
+    },
     'ch7-q1': {
       question: 'If AL = 10010000b (-112 signed), what is the result after executing "sar al, 1" (Shift Arithmetic Right by 1 bit)?',
       options: ['11001000b (-56)', '01001000b (+72)', '00100001b (+33)', '10010001b (-111)'],
@@ -290,6 +386,21 @@ export const enModules = {
         'MUL combines decimal digits using binary-coded decimal division',
       ],
       explanation: 'Bitfield packing shifts each value to its assigned bit range (e.g. SHL Year, 9; SHL Month, 5) and merges them cleanly with OR. Unpacking uses SHR and AND bitmasks (e.g., AND dx, 001Fh).',
+    },
+    'ch7-q5': {
+      question: 'When adding two 64-bit integers in register pairs (EDX:EAX + EBX:ECX), which instruction adds the upper 32 bits together with any carry from the lower addition?',
+      options: ['ADC EDX, EBX', 'ADD EDX, EBX', 'INC EDX', 'SHLD EDX, EBX, 1'],
+      explanation: 'After ADD EAX, ECX sets CF on 32-bit unsigned overflow, ADC EDX, EBX computes EDX = EDX + EBX + CF to propagate the carry cleanly into the upper 32 bits.',
+    },
+    'ch7-q6': {
+      question: 'How does RCL (Rotate Carry Left) differ from ROL (Rotate Left) on an 8-bit register?',
+      options: [
+        'RCL includes the Carry Flag as a 9th bit inside the rotation ring, shifting old CF into bit 0 and old MSB into CF',
+        'RCL inserts zero bits into bit 0 instead of rotating',
+        'RCL modifies all general-purpose registers simultaneously',
+        'RCL multiplies the register value by 10',
+      ],
+      explanation: 'ROL copies MSB into both LSB and CF within an 8-bit circle, while RCL chains CF directly between MSB and LSB as an extra 9th bit.',
     },
   },
 };

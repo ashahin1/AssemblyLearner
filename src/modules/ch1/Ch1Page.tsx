@@ -40,8 +40,24 @@ const ch1Questions: QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'The MSB (Bit 7 in an 8-bit integer, Bit 31 in a 32-bit integer) is the sign bit. If MSB=1, the value is negative in two\'s complement.'
+  },
+  {
+    id: 'ch1-q5',
+    question: 'In a 2-to-1 Multiplexer implementing (Y AND S) OR (X AND NOT S), what is the output Z when X=1, Y=0, and selector S=1?',
+    options: ['0 (selects Y)', '1 (selects X)', '1 (always high)', 'Undefined without Carry Flag'],
+    correctIndex: 0,
+    explanation: 'When S=1, NOT S=0, so (X AND 0) becomes 0 and the expression reduces to Y (0). Selector S=1 routes input Y to output Z.'
+  },
+  {
+    id: 'ch1-q6',
+    question: 'What is the numeric difference between uppercase ASCII "A" (41h = 65) and lowercase ASCII "a" (61h = 97)?',
+    options: ['20h (32 decimal, bit 5 toggled)', '10h (16 decimal, bit 4 toggled)', '01h (1 decimal)', '40h (64 decimal)'],
+    correctIndex: 0,
+    explanation: 'ASCII uppercase letters (41h–5Ah) and lowercase letters (61h–7Ah) differ exclusively at Bit 5 (value 20h = 32 decimal).'
   }
 ];
+
+type GateKind = 'NOT' | 'AND' | 'OR' | 'XOR' | 'MUX';
 
 export const Ch1Page: React.FC = () => {
   const { t, tNodes } = useI18n();
@@ -53,6 +69,29 @@ export const Ch1Page: React.FC = () => {
   // Widget 3: Ripple-Carry Adder state
   const [addA, setAddA] = useState<number>(127);
   const [addB, setAddB] = useState<number>(1);
+
+  // Widget 4: Boolean Gate & Multiplexer Lab (Ch 1.4)
+  const [gateKind, setGateKind] = useState<GateKind>('MUX');
+  const [inX, setInX] = useState<0 | 1>(1);
+  const [inY, setInY] = useState<0 | 1>(0);
+  const [inS, setInS] = useState<0 | 1>(1);
+
+  // Widget 5: ASCII Quick Lookup Strip (Ch 1.3.8)
+  const [asciiChar, setAsciiChar] = useState<string>('A');
+
+  const evalGate = (g: GateKind, x: number, y: number, s: number): number => {
+    switch (g) {
+      case 'NOT': return x ? 0 : 1;
+      case 'AND': return x & y;
+      case 'OR': return x | y;
+      case 'XOR': return x ^ y;
+      case 'MUX': return (y & s) | (x & (s ^ 1));
+    }
+  };
+  const gateOut = evalGate(gateKind, inX, inY, inS);
+  const asciiCode = (asciiChar.charCodeAt(0) || 65) & 0xff;
+  const asciiHex = `${asciiCode < 0xa0 ? '' : '0'}${asciiCode.toString(16).toUpperCase().padStart(2, '0')}h`;
+  const asciiBin = asciiCode.toString(2).padStart(8, '0');
 
   // Ripple-Carry Math
   const a8 = (addA & 0xff) >>> 0;
@@ -486,6 +525,206 @@ END main
                 : tNodes('chapters.ch1.ofClrMsg', { cIn: cIntoMsb, cOut: cfOut, sumSigned })}
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* Widget 4: Boolean Truth Table & 2-to-1 Multiplexer Lab (Ch 1.4) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2 text-purple-400 font-bold text-sm">
+            <Binary size={18} />
+            <span>{t('chapters.ch1.w4Title')}</span>
+          </div>
+          <div dir="ltr" className="flex flex-wrap gap-1.5">
+            {(['NOT', 'AND', 'OR', 'XOR', 'MUX'] as GateKind[]).map((g) => (
+              <button
+                key={g}
+                onClick={() => setGateKind(g)}
+                className={`px-2.5 py-1 text-xs rounded font-mono font-bold border transition ${
+                  gateKind === g
+                    ? 'bg-purple-500/20 border-purple-400 text-purple-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                }`}
+              >
+                {g === 'MUX' ? '2:1 MUX' : g}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Interactive Inputs + Formula */}
+          <div className="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3 text-xs">
+            <div className="flex items-center gap-3 flex-wrap" dir="ltr">
+              <button
+                onClick={() => setInX(inX ? 0 : 1)}
+                className={`px-3 py-1.5 rounded-lg font-mono font-bold border transition ${
+                  inX ? 'bg-sky-500/20 border-sky-400 text-sky-300' : 'bg-slate-900 border-slate-700 text-slate-400'
+                }`}
+              >
+                X = {inX}
+              </button>
+              {gateKind !== 'NOT' && (
+                <button
+                  onClick={() => setInY(inY ? 0 : 1)}
+                  className={`px-3 py-1.5 rounded-lg font-mono font-bold border transition ${
+                    inY ? 'bg-sky-500/20 border-sky-400 text-sky-300' : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  Y = {inY}
+                </button>
+              )}
+              {gateKind === 'MUX' && (
+                <button
+                  onClick={() => setInS(inS ? 0 : 1)}
+                  className={`px-3 py-1.5 rounded-lg font-mono font-bold border transition ${
+                    inS ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  S = {inS}
+                </button>
+              )}
+            </div>
+
+            <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between">
+              <span className="text-slate-400">{t('chapters.ch1.gateOutputLabel')}</span>
+              <span
+                dir="ltr"
+                className={`font-mono text-lg font-bold px-2.5 py-0.5 rounded ${
+                  gateOut ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                Z = {gateOut}
+              </span>
+            </div>
+
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              {gateKind === 'MUX' ? tNodes('chapters.ch1.muxDesc') : tNodes('chapters.ch1.gateDesc')}
+            </p>
+          </div>
+
+          {/* Truth Table */}
+          <div dir="ltr" className="lg:col-span-7 overflow-x-auto bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <table className="w-full text-xs font-mono text-center">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-800">
+                  <th className="py-1.5">X</th>
+                  {gateKind !== 'NOT' && <th className="py-1.5">Y</th>}
+                  {gateKind === 'MUX' && <th className="py-1.5 text-amber-400">S</th>}
+                  <th className="py-1.5 text-purple-300">Z</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(gateKind === 'NOT'
+                  ? [[0, 0, 0], [1, 0, 0]]
+                  : gateKind === 'MUX'
+                  ? [
+                      [0, 0, 0], [0, 0, 1], [0, 1, 0], [0, 1, 1],
+                      [1, 0, 0], [1, 0, 1], [1, 1, 0], [1, 1, 1],
+                    ]
+                  : [[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0]]
+                ).map(([rx, ry, rs], idx) => {
+                  const active =
+                    rx === inX &&
+                    (gateKind === 'NOT' || ry === inY) &&
+                    (gateKind !== 'MUX' || rs === inS);
+                  const out = evalGate(gateKind, rx, ry, rs);
+                  return (
+                    <tr
+                      key={idx}
+                      onClick={() => {
+                        setInX(rx as 0 | 1);
+                        if (gateKind !== 'NOT') setInY(ry as 0 | 1);
+                        if (gateKind === 'MUX') setInS(rs as 0 | 1);
+                      }}
+                      className={`cursor-pointer border-b border-slate-900 last:border-0 transition ${
+                        active ? 'bg-sky-500/20 text-white font-bold' : 'text-slate-400 hover:bg-slate-900'
+                      }`}
+                    >
+                      <td className="py-1">{rx}</td>
+                      {gateKind !== 'NOT' && <td className="py-1">{ry}</td>}
+                      {gateKind === 'MUX' && <td className="py-1 text-amber-300">{rs}</td>}
+                      <td className={`py-1 ${out ? 'text-emerald-400' : 'text-slate-500'}`}>{out}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Widget 5: Virtual Machine Hierarchy & ASCII Quick Strip (Ch 1.2 & 1.3.8) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-3">
+          <div className="text-sky-400 font-bold text-sm border-b border-slate-800 pb-2">
+            {t('chapters.ch1.vmTitle')}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+              <span dir="ltr" className="font-mono text-[10px] text-amber-400 font-bold block">L4</span>
+              <span className="text-slate-200 font-semibold block">{t('chapters.ch1.vmL4')}</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-950 border border-sky-500/40">
+              <span dir="ltr" className="font-mono text-[10px] text-sky-400 font-bold block">L3</span>
+              <span className="text-sky-300 font-semibold block">{t('chapters.ch1.vmL3')}</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+              <span dir="ltr" className="font-mono text-[10px] text-emerald-400 font-bold block">L2</span>
+              <span className="text-slate-200 font-semibold block">{t('chapters.ch1.vmL2')}</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+              <span dir="ltr" className="font-mono text-[10px] text-purple-400 font-bold block">L1</span>
+              <span className="text-slate-200 font-semibold block">{t('chapters.ch1.vmL1')}</span>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch1.vmDesc')}</p>
+        </div>
+
+        <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span className="text-emerald-400 font-bold text-sm">{t('chapters.ch1.asciiTitle')}</span>
+            <div dir="ltr" className="flex gap-1">
+              {['A', 'a', '0', 'Z'].map((ch) => (
+                <button
+                  key={ch}
+                  onClick={() => setAsciiChar(ch)}
+                  className={`px-2 py-0.5 text-xs font-mono rounded border ${
+                    asciiChar === ch
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold'
+                      : 'bg-slate-950 border-slate-800 text-slate-400'
+                  }`}
+                >
+                  '{ch}'
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-3 text-xs">
+            <input
+              dir="ltr"
+              type="text"
+              maxLength={1}
+              value={asciiChar}
+              onChange={(e) => setAsciiChar(e.target.value || 'A')}
+              className="w-12 h-10 text-center font-mono text-base font-bold rounded-lg bg-slate-950 border border-slate-700 text-white"
+            />
+            <div dir="ltr" className="flex-1 grid grid-cols-3 gap-2 font-mono text-center">
+              <div className="p-2 rounded bg-slate-950 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">DEC</span>
+                <span className="text-sky-300 font-bold">{asciiCode}</span>
+              </div>
+              <div className="p-2 rounded bg-slate-950 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">HEX</span>
+                <span className="text-amber-300 font-bold">{asciiHex}</span>
+              </div>
+              <div className="p-2 rounded bg-slate-950 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">BIN</span>
+                <span className="text-emerald-300 font-bold text-[11px]">{asciiBin}b</span>
+              </div>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch1.asciiNote')}</p>
         </div>
       </div>
 

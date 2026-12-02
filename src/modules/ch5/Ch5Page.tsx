@@ -55,8 +55,40 @@ const ch5Questions: QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'The USES clause automatically pushes the specified registers in left-to-right order (EBX, then ESI), and pops them in reverse LIFO order (ESI, then EBX) before every RET instruction in the procedure.'
+  },
+  {
+    id: 'ch5-q5',
+    question: 'Suppose main calls Sub1, which then calls Sub2. What return address sits at the very top of the stack [ESP] while executing inside Sub2?',
+    options: [
+      'The return address back into Sub1 (so Sub2 RET returns to Sub1 first)',
+      'The return address back into main',
+      'Both return addresses merged into EBP',
+      'Zero until RET executes'
+    ],
+    correctIndex: 0,
+    explanation: 'Nested CALLs stack return addresses in LIFO order: main pushes its return address first, then Sub1 calls Sub2 pushing Sub1\'s return address on top at [ESP].'
+  },
+  {
+    id: 'ch5-q6',
+    question: 'Which Irvine32 procedure checks whether AL holds an ASCII decimal digit (\'0\'..\'9\') and reports the result in the Zero Flag (ZF = 1)?',
+    options: ['IsDigit', 'WriteInt', 'Str_compare', 'ParseDecimal32'],
+    correctIndex: 0,
+    explanation: 'IsDigit inspects AL and sets ZF = 1 when AL is between 30h (\'0\') and 39h (\'9\'), or clears ZF = 0 otherwise.'
   }
 ];
+
+const IRVINE_REF_ITEMS = [
+  { name: 'WriteString', cat: 'io', inp: 'EDX = OFFSET str', out: 'Console text', flags: '—' },
+  { name: 'WriteInt / WriteHex / WriteBin', cat: 'io', inp: 'EAX = value', out: 'Console number', flags: '—' },
+  { name: 'WriteHexB / WriteBinB', cat: 'io', inp: 'EAX = val, EBX = 1|2|4', out: 'Fixed-width hex/bin', flags: '—' },
+  { name: 'DumpRegs / DumpMem', cat: 'io', inp: 'ESI, ECX, EBX (mem)', out: 'CPU/Memory dump', flags: '—' },
+  { name: 'IsDigit', cat: 'num', inp: 'AL = ASCII byte', out: 'ZF = 1 if digit', flags: 'ZF' },
+  { name: 'ParseDecimal32 / ParseInteger32', cat: 'num', inp: 'EDX = ptr, ECX = len', out: 'EAX = int value', flags: 'CF, OF' },
+  { name: 'Str_length', cat: 'str', inp: 'EDX = OFFSET str', out: 'EAX = length', flags: '—' },
+  { name: 'Str_copy', cat: 'str', inp: 'ESI = src, EDI = dst', out: 'Copies to dst', flags: '—' },
+  { name: 'Str_compare', cat: 'str', inp: 'ESI = s1, EDI = s2', out: 'Lexicographic CMP', flags: 'ZF, CF' },
+  { name: 'Str_trim / Str_ucase', cat: 'str', inp: 'EDX = str, AL = delim', out: 'Modified in-place', flags: '—' },
+] as const;
 
 export const Ch5Page: React.FC = () => {
   const { t, tNodes } = useI18n();
@@ -68,6 +100,18 @@ export const Ch5Page: React.FC = () => {
   const [revInput, setRevInput] = useState<string>('COE224');
   const [revStep, setRevStep] = useState<number>(0);
   const [usesEcxEnabled, setUsesEcxEnabled] = useState<boolean>(false);
+
+  // Widget 3: Nested Calls Stack Depth & Irvine32 Reference (Ch 5.2.3, 5.4)
+  const [nestStep, setNestStep] = useState<number>(0);
+  const [irvineQuery, setIrvineQuery] = useState<string>('');
+  const [irvineCat, setIrvineCat] = useState<'all' | 'io' | 'str' | 'num'>('all');
+
+  const filteredIrvine = IRVINE_REF_ITEMS.filter((item) => {
+    const matchesCat = irvineCat === 'all' || item.cat === irvineCat;
+    const q = irvineQuery.trim().toLowerCase();
+    const matchesQ = !q || item.name.toLowerCase().includes(q) || item.inp.toLowerCase().includes(q);
+    return matchesCat && matchesQ;
+  });
 
   // String reversal derived values
   const cleanStr = revInput.slice(0, 6);
@@ -480,6 +524,102 @@ InnerProc ENDP      ; main's loop decrements 0 -> FFFFFFFFh!`
                 <strong>{t('chapters.ch5.fatalPrefix')}</strong> {t('chapters.ch5.fatalText')}
               </p>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Widget 3: Nested Calls Visualizer (Ch 5.2.3) & Irvine32 Cheatsheet (Ch 5.4) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Nested Calls Stack Depth */}
+        <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span className="text-sky-400 font-bold text-sm">{t('chapters.ch5.w3NestTitle')}</span>
+            <button
+              onClick={() => setNestStep((s) => (s < 4 ? s + 1 : 0))}
+              className="px-3 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold"
+            >
+              {nestStep < 4 ? t('chapters.ch5.nestNextBtn') : t('chapters.ch5.resetStepper')}
+            </button>
+          </div>
+
+          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">{t('chapters.ch5.nestActiveProc')}</span>
+              <span dir="ltr" className="font-mono font-bold text-emerald-300 px-2 py-0.5 rounded bg-emerald-950/30 border border-emerald-500/40">
+                {nestStep === 0 || nestStep === 4 ? 'main' : nestStep === 2 ? 'Sub2' : 'Sub1'}
+              </span>
+            </div>
+
+            <div dir="ltr" className="font-mono space-y-1 pt-1">
+              <div className="text-[10px] text-slate-500 uppercase">Return Address Stack ([ESP] top first):</div>
+              {nestStep === 0 || nestStep === 4 ? (
+                <div className="p-2 rounded bg-slate-900 border border-dashed border-slate-700 text-slate-500 text-center">
+                  (Main frame — no child return addresses)
+                </div>
+              ) : (
+                <>
+                  {nestStep === 2 && (
+                    <div className="p-2 rounded bg-amber-950/30 border border-amber-500/40 text-amber-300 flex justify-between">
+                      <span>ret → Sub1 (00401025h)</span>
+                      <span className="text-[10px]">← ESP</span>
+                    </div>
+                  )}
+                  <div className="p-2 rounded bg-sky-950/30 border border-sky-500/40 text-sky-300 flex justify-between">
+                    <span>ret → main (0040100Ah)</span>
+                    <span className="text-[10px]">{nestStep !== 2 ? '← ESP' : ''}</span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-300 leading-relaxed">
+            {tNodes(`chapters.ch5.nestStep${nestStep}` as 'chapters.ch5.nestStep0')}
+          </p>
+        </div>
+
+        {/* Searchable Irvine32 Reference Card */}
+        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <span className="text-emerald-400 font-bold text-sm">{t('chapters.ch5.w3IrvineTitle')}</span>
+            <div className="flex flex-wrap gap-1 text-xs">
+              {(['all', 'io', 'str', 'num'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setIrvineCat(cat)}
+                  className={`px-2 py-0.5 rounded border transition ${
+                    irvineCat === cat
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold'
+                      : 'bg-slate-950 border-slate-800 text-slate-400'
+                  }`}
+                >
+                  {t(`chapters.ch5.irvineCats.${cat}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <input
+            dir="ltr"
+            type="text"
+            value={irvineQuery}
+            onChange={(e) => setIrvineQuery(e.target.value)}
+            placeholder={t('chapters.ch5.irvineSearchPlaceholder')}
+            className="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:border-emerald-500 focus:outline-none text-left"
+          />
+
+          <div dir="ltr" className="max-h-56 overflow-y-auto space-y-1.5 pr-1 text-xs font-mono">
+            {filteredIrvine.map((proc) => (
+              <div
+                key={proc.name}
+                className="p-2 rounded-lg bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px]"
+              >
+                <span className="font-bold text-sky-300">{proc.name}</span>
+                <span className="text-slate-400">{proc.inp}</span>
+                <span className="text-emerald-300">{proc.out}</span>
+                <span className="text-amber-300">{proc.flags}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>

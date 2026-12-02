@@ -40,6 +40,20 @@ const ch4Questions: QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'x86 instruction encoding only permits a single memory address specifier per instruction. To copy from memory to memory, an intermediate register must be used (e.g. mov eax, var2 then mov var1, eax).'
+  },
+  {
+    id: 'ch4-q5',
+    question: 'Which EFLAGS bit is deliberately NOT modified by the INC and DEC instructions?',
+    options: ['Carry Flag (CF)', 'Zero Flag (ZF)', 'Sign Flag (SF)', 'Overflow Flag (OF)'],
+    correctIndex: 0,
+    explanation: 'INC and DEC update ZF, SF, OF, AF, and PF, but leave CF untouched so multi-word addition loops can increment pointers without destroying the Carry Flag.'
+  },
+  {
+    id: 'ch4-q6',
+    question: 'Given "val16 LABEL WORD" placed immediately before "val32 DWORD 12345678h" on Little-Endian x86, what does "mov ax, val16" load?',
+    options: ['5678h', '1234h', '7856h', '3412h'],
+    correctIndex: 0,
+    explanation: 'val16 shares the exact starting address (+0) of val32 with zero extra bytes allocated. Because x86 stores Little-Endian bytes 78h, 56h, 34h, 12h, reading a WORD at +0 returns 5678h.'
   }
 ];
 
@@ -62,6 +76,16 @@ export const Ch4Page: React.FC = () => {
 
   // Widget 4: Array operator state
   const [selectedArrayIdx, setSelectedArrayIdx] = useState<number>(2);
+
+  // Widget 5: ADD vs INC Flag Preservation Lab & Indirect Array Tracer (Ch 4.2, 4.4–4.5)
+  const [flagOp, setFlagOp] = useState<'none' | 'add' | 'inc'>('none');
+  const [traceStep, setTraceStep] = useState<number>(0);
+
+  const traceArr = [10, 20, 30, 40];
+  const clampedStep = Math.min(traceArr.length, Math.max(0, traceStep));
+  const traceEax = traceArr.slice(0, clampedStep).reduce((a, b) => a + b, 0);
+  const traceEcx = traceArr.length - clampedStep;
+  const traceEsiBytes = clampedStep * 4;
 
   // Little endian byte splitting
   const cleanHex = hexInput.padStart(8, '0').slice(-8).toUpperCase();
@@ -468,6 +492,131 @@ END main
           <div className="text-[11px] text-slate-300 font-sans leading-relaxed bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
             <strong>{t('chapters.ch4.examMistakeTitle')}</strong> {tNodes('chapters.ch4.examMistakeBody')}
           </div>
+        </div>
+      </div>
+
+      {/* Widget 5: ADD/SUB vs INC/DEC Flag Lab & Indirect/Indexed Loop Tracer (Ch 4.2, 4.4–4.5) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+          <div className="text-amber-400 font-bold text-sm border-b border-slate-800 pb-2">
+            {t('chapters.ch4.w5FlagTitle')}
+          </div>
+          <p className="text-xs text-slate-300 leading-relaxed">{tNodes('chapters.ch4.w5FlagDesc')}</p>
+
+          <div dir="ltr" className="flex flex-wrap gap-2 text-xs font-mono">
+            <button
+              onClick={() => setFlagOp('none')}
+              className={`px-3 py-1.5 rounded border transition ${
+                flagOp === 'none'
+                  ? 'bg-slate-800 border-slate-600 text-white font-bold'
+                  : 'bg-slate-950 border-slate-800 text-slate-400'
+              }`}
+            >
+              AL = 0FFh, CF = 0
+            </button>
+            <button
+              onClick={() => setFlagOp('add')}
+              className={`px-3 py-1.5 rounded border transition ${
+                flagOp === 'add'
+                  ? 'bg-amber-500/20 border-amber-400 text-amber-300 font-bold'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+              }`}
+            >
+              ADD AL, 1
+            </button>
+            <button
+              onClick={() => setFlagOp('inc')}
+              className={`px-3 py-1.5 rounded border transition ${
+                flagOp === 'inc'
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+              }`}
+            >
+              INC AL
+            </button>
+          </div>
+
+          <div dir="ltr" className="grid grid-cols-4 gap-2 text-center font-mono text-xs">
+            <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
+              <span className="text-[10px] text-slate-500 block">AL</span>
+              <span className="text-sky-300 font-bold">{flagOp === 'none' ? 'FFh' : '00h'}</span>
+            </div>
+            <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
+              <span className="text-[10px] text-slate-500 block">ZF</span>
+              <span className={`font-bold ${flagOp === 'none' ? 'text-slate-400' : 'text-emerald-400'}`}>
+                {flagOp === 'none' ? 0 : 1}
+              </span>
+            </div>
+            <div className={`p-2.5 rounded border ${
+              flagOp === 'add' ? 'bg-amber-950/30 border-amber-500/50' : 'bg-slate-950 border-slate-800'
+            }`}>
+              <span className="text-[10px] text-slate-400 block">CF</span>
+              <span className={`font-bold ${flagOp === 'add' ? 'text-amber-300' : 'text-emerald-300'}`}>
+                {flagOp === 'add' ? 1 : 0}
+              </span>
+            </div>
+            <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
+              <span className="text-[10px] text-slate-500 block">LAHF/SAHF</span>
+              <span className="text-purple-300 font-bold text-[10px]">EFLAGS↔AH</span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch4.w5RefNote')}</p>
+        </div>
+
+        <div className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span className="text-sky-400 font-bold text-sm">{t('chapters.ch4.w5TraceTitle')}</span>
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                onClick={() => setTraceStep(0)}
+                className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+              >
+                {t('chapters.ch4.traceReset')}
+              </button>
+              <button
+                onClick={() => setTraceStep((s) => (s < traceArr.length ? s + 1 : 0))}
+                className="px-3 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold"
+              >
+                {clampedStep < traceArr.length ? t('chapters.ch4.traceStep') : t('chapters.ch4.traceReset')}
+              </button>
+            </div>
+          </div>
+
+          <div dir="ltr" className="grid grid-cols-4 gap-2 text-center font-mono text-xs">
+            {traceArr.map((val, idx) => (
+              <div
+                key={idx}
+                className={`p-2 rounded border transition ${
+                  idx === clampedStep
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-bold'
+                    : idx < clampedStep
+                    ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400'
+                }`}
+              >
+                <div className="text-[10px] text-slate-400">+{idx * 4}</div>
+                <div className="text-sm">{val}</div>
+              </div>
+            ))}
+          </div>
+
+          <div dir="ltr" className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+            <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
+              <span className="text-[10px] text-slate-500 block">ESI Offset</span>
+              <span className="text-amber-300 font-bold">+{traceEsiBytes}</span>
+            </div>
+            <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
+              <span className="text-[10px] text-slate-500 block">ECX (LOOP)</span>
+              <span className="text-purple-300 font-bold">{traceEcx}</span>
+            </div>
+            <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
+              <span className="text-[10px] text-slate-500 block">EAX Sum</span>
+              <span className="text-emerald-300 font-bold">{traceEax}</span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch4.traceNote')}</p>
         </div>
       </div>
 

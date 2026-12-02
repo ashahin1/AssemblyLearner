@@ -368,9 +368,27 @@ END main`}
                         <td dir="ltr" className="p-2 font-mono text-sky-300 text-left">mov edx, OFFSET str</td>
                         <td className="p-2 font-sans text-slate-300">{t('handbook.t3.offsetDesc')}</td>
                       </tr>
+                      <tr>
+                        <td dir="ltr" className="p-2 font-mono text-purple-300 font-bold text-left">$ / = / EQU / TEXTEQU</td>
+                        <td className="p-2 text-slate-400">{t('handbook.t3.constSize')}</td>
+                        <td dir="ltr" className="p-2 font-mono text-sky-300 text-left">Len = ($ - list)</td>
+                        <td className="p-2 font-sans text-slate-300">{t('handbook.t3.constDesc')}</td>
+                      </tr>
+                      <tr>
+                        <td dir="ltr" className="p-2 font-mono text-purple-300 font-bold text-left">.DATA? / ALIGN / LABEL / COMMENT</td>
+                        <td className="p-2 text-slate-400">{t('handbook.t3.layoutSize')}</td>
+                        <td dir="ltr" className="p-2 font-mono text-sky-300 text-left">ALIGN 4 / v16 LABEL WORD</td>
+                        <td className="p-2 font-sans text-slate-300">{t('handbook.t3.layoutDesc')}</td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
+              </div>
+
+              {/* Strict MASM Rules Callout */}
+              <div className="bg-amber-950/30 border border-amber-500/40 rounded-lg p-3 text-xs space-y-1">
+                <h4 className="font-bold text-amber-300">{t('handbook.t3.strictTitle')}</h4>
+                <p className="text-slate-300 leading-relaxed">{t('handbook.t3.strictBody')}</p>
               </div>
 
               {/* Supported Instructions */}
@@ -379,12 +397,12 @@ END main`}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="bg-slate-800/60 p-3 rounded border border-slate-700/60 space-y-1">
                     <span className="font-bold text-sky-300">{t('handbook.t3.cDataTitle')}</span>
-                    <p dir="ltr" className="font-mono text-[11px] text-slate-300 text-left">MOV, MOVZX, MOVSX, XCHG, PUSH, POP, LEA, PTR</p>
+                    <p dir="ltr" className="font-mono text-[11px] text-slate-300 text-left">MOV, MOVZX, MOVSX, XCHG, PUSH, POP, LEA, LAHF, SAHF</p>
                     <p className="text-slate-400 text-[11px]">{t('handbook.t3.cDataDesc')}</p>
                   </div>
                   <div className="bg-slate-800/60 p-3 rounded border border-slate-700/60 space-y-1">
                     <span className="font-bold text-emerald-300">{t('handbook.t3.cArithTitle')}</span>
-                    <p dir="ltr" className="font-mono text-[11px] text-slate-300 text-left">ADD, SUB, INC, DEC, NEG, MUL, IMUL, DIV, IDIV</p>
+                    <p dir="ltr" className="font-mono text-[11px] text-slate-300 text-left">ADD, SUB, ADC, SBB, INC, DEC, NEG, MUL, IMUL, DIV, IDIV, CLC, STC, CMC</p>
                     <p className="text-slate-400 text-[11px]">{t('handbook.t3.cArithDesc')}</p>
                   </div>
                   <div className="bg-slate-800/60 p-3 rounded border border-slate-700/60 space-y-1">
@@ -394,12 +412,12 @@ END main`}
                   </div>
                   <div className="bg-slate-800/60 p-3 rounded border border-slate-700/60 space-y-1">
                     <span className="font-bold text-teal-300">{t('handbook.t3.cShiftTitle')}</span>
-                    <p dir="ltr" className="font-mono text-[11px] text-slate-300 text-left">SHL, SHR, SAL, SAR, ROL, ROR</p>
+                    <p dir="ltr" className="font-mono text-[11px] text-slate-300 text-left">SHL, SHR, SAL, SAR, ROL, ROR, RCL, RCR, SHLD, SHRD</p>
                     <p className="text-slate-400 text-[11px]">{t('handbook.t3.cShiftDesc')}</p>
                   </div>
                   <div className="bg-slate-800/60 p-3 rounded border border-slate-700/60 space-y-1">
                     <span className="font-bold text-rose-300">{t('handbook.t3.cCmpTitle')}</span>
-                    <p dir="ltr" className="font-mono text-[11px] text-slate-300 text-left">CMP, JMP, JE, JNE, JG, JL, JGE, JLE, JA, JB</p>
+                    <p dir="ltr" className="font-mono text-[11px] text-slate-300 text-left">CMP, JMP, JE, JNE, JG, JL, JA, JB, JP, JNP, JCXZ, JECXZ</p>
                     <p className="text-slate-400 text-[11px]">{t('handbook.t3.cCmpDesc')}</p>
                   </div>
                   <div className="bg-slate-800/60 p-3 rounded border border-slate-700/60 space-y-1">
@@ -408,6 +426,7 @@ END main`}
                     <p className="text-slate-400 text-[11px]">{t('handbook.t3.cLoopDesc')}</p>
                   </div>
                 </div>
+                <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">{t('handbook.t3.conceptualNote')}</p>
               </div>
 
               {/* Irvine32 Library Procedures */}
@@ -416,11 +435,12 @@ END main`}
                 <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs space-y-2">
                   <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">WriteString:</bdi> {t('handbook.t3.iWriteString')}</div>
                   <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">WriteInt / WriteDec:</bdi> {t('handbook.t3.iWriteInt')}</div>
-                  <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">WriteHex / WriteBin:</bdi> {t('handbook.t3.iWriteHex')}</div>
+                  <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">WriteHex / WriteBin / WriteHexB / WriteBinB:</bdi> {t('handbook.t3.iWriteHex')}</div>
                   <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">WriteChar:</bdi> {t('handbook.t3.iWriteChar')}</div>
                   <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">Crlf:</bdi> {t('handbook.t3.iCrlf')}</div>
-                  <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">ReadInt:</bdi> {t('handbook.t3.iReadInt')}</div>
-                  <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">ReadString:</bdi> {t('handbook.t3.iReadString')}</div>
+                  <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">ReadInt / ParseDecimal32 / ParseInteger32:</bdi> {t('handbook.t3.iReadInt')}</div>
+                  <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">ReadString / IsDigit:</bdi> {t('handbook.t3.iReadString')}</div>
+                  <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">Str_length / Str_compare / Str_copy / Str_trim / Str_ucase:</bdi> {t('handbook.t3.iStrings')}</div>
                   <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">DumpRegs:</bdi> {t('handbook.t3.iDumpRegs')}</div>
                   <div><bdi dir="ltr" className="font-mono font-bold text-sky-300">DumpMem:</bdi> {t('handbook.t3.iDumpMem')}</div>
                 </div>

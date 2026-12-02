@@ -89,7 +89,7 @@ describe('i18n Stage A: Dictionaries, BiDi Isolation & UI Store', () => {
 
   it('covers every opcode in INSTRUCTION_TOOLTIPS in both en and ar', () => {
     const opcodes = Object.keys(INSTRUCTION_TOOLTIPS);
-    expect(opcodes.length).toBe(20);
+    expect(opcodes.length).toBe(40);
     for (const op of opcodes) {
       expect((dictionaries.en.tooltips as Record<string, any>)[op]).toBeDefined();
       expect((dictionaries.ar.tooltips as Record<string, any>)[op]).toBeDefined();
@@ -328,13 +328,30 @@ describe('i18n Stage C: Handbook, Curated Examples, Chapters & Quizzes', () => {
     }
   });
 
-  it('covers all 28 chapter quiz questions (ch1-q1..ch7-q4) with matching options in en and ar', () => {
+  it('assembles all non-bug CODE_EXAMPLES cleanly and flags bug-ch4-mem-to-mem strictly', () => {
+    expect(CODE_EXAMPLES.length).toBe(19);
+    for (const ex of CODE_EXAMPLES) {
+      const parsed = new Parser(new Lexer(ex.code).tokenize()).assemble();
+      if (ex.id.startsWith('bug-')) {
+        if (ex.id === 'bug-ch4-mem-to-mem') {
+          expect(parsed.errors.map((e) => e.messageKey)).toEqual([
+            'engine.errors.memToMem',
+            'engine.errors.hexMissingLeadingZero',
+          ]);
+        }
+      } else {
+        expect(parsed.errors, `Unexpected error in ${ex.id}`).toEqual([]);
+      }
+    }
+  });
+
+  it('covers all 42 chapter quiz questions (ch1-q1..ch7-q6) with matching options in en and ar', () => {
     const enQuizzes = dictionaries.en.quizzes as Record<string, { question: string; options: string[]; explanation: string }>;
     const arQuizzes = dictionaries.ar.quizzes as Record<string, { question: string; options: string[]; explanation: string }>;
 
     const expectedIds: string[] = [];
     for (let ch = 1; ch <= 7; ch++) {
-      for (let q = 1; q <= 4; q++) {
+      for (let q = 1; q <= 6; q++) {
         expectedIds.push(`ch${ch}-q${q}`);
       }
     }

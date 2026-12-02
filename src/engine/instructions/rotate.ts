@@ -41,7 +41,8 @@ export class RotateInstructions {
 
     let result = destVal & mask;
     let cf = cpu.getFlag('CF');
-    let of: 0 | 1 = 0;
+    const oldFlags = cpu.getFlags();
+    let of: 0 | 1 = oldFlags.OF;
 
     for (let i = 0; i < rawCount; i++) {
       if (type === 'ROL') {
@@ -75,7 +76,6 @@ export class RotateInstructions {
     }
 
     result = result >>> 0;
-    const oldFlags = cpu.getFlags();
     cpu.setState({
       ...cpu.getState(),
       flags: {
@@ -87,7 +87,7 @@ export class RotateInstructions {
 
     DataTransferInstructions.setOperandValue(dest, result, cpu, memory);
 
-    return [
+    const diagnostics: FlagDiagnostic[] = [
       {
         flag: 'CF',
         oldValue: oldFlags.CF,
@@ -97,5 +97,16 @@ export class RotateInstructions {
         reasonParams: { val: cf },
       },
     ];
+    if (rawCount === 1 && of !== oldFlags.OF) {
+      diagnostics.push({
+        flag: 'OF',
+        oldValue: oldFlags.OF,
+        newValue: of,
+        reason: `OF=${of}: Overflow flag for single-bit ${type}.`,
+        reasonKey: 'engine.flags.shiftOf',
+        reasonParams: { val: of, op: type },
+      });
+    }
+    return diagnostics;
   }
 }

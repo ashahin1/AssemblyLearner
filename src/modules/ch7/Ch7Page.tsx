@@ -55,14 +55,35 @@ const ch7Questions: QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'For a 32-bit DIV/IDIV, the quotient is stored in EAX, and the remainder is stored in EDX.'
+  },
+  {
+    id: 'ch7-q5',
+    question: 'When adding two 64-bit integers in register pairs (EDX:EAX + EBX:ECX), which instruction adds the upper 32 bits together with any carry from the lower addition?',
+    options: ['ADC EDX, EBX', 'ADD EDX, EBX', 'INC EDX', 'SHLD EDX, EBX, 1'],
+    correctIndex: 0,
+    explanation: 'After ADD EAX, ECX sets CF on 32-bit unsigned overflow, ADC EDX, EBX computes EDX = EDX + EBX + CF to propagate the carry cleanly into the upper 32 bits.'
+  },
+  {
+    id: 'ch7-q6',
+    question: 'How does RCL (Rotate Carry Left) differ from ROL (Rotate Left) on an 8-bit register?',
+    options: [
+      'RCL includes the Carry Flag as a 9th bit inside the rotation ring, shifting old CF into bit 0 and old MSB into CF',
+      'RCL inserts zero bits into bit 0 instead of rotating',
+      'RCL modifies all general-purpose registers simultaneously',
+      'RCL multiplies the register value by 10'
+    ],
+    correctIndex: 0,
+    explanation: 'ROL copies MSB into both LSB and CF within an 8-bit circle, while RCL chains CF directly between MSB and LSB as an extra 9th bit.'
   }
 ];
 
 export const Ch7Page: React.FC = () => {
   const { t, tNodes } = useI18n();
   const [val, setVal] = useState<number>(0b10010110); // 96h = 150
-  const [shiftOp, setShiftOp] = useState<'shl' | 'shr' | 'sar' | 'rol' | 'ror'>('shl');
+  const [shiftOp, setShiftOp] = useState<'shl' | 'shr' | 'sar' | 'rol' | 'ror' | 'rcl' | 'rcr'>('shl');
   const [count, setCount] = useState<number>(1);
+  const [cfIn, setCfIn] = useState<0 | 1>(1);
+  const [adcStep, setAdcStep] = useState<number>(0);
 
   // Bit calculation
   const bits8 = (val & 0xff).toString(2).padStart(8, '0').split('');
@@ -92,6 +113,20 @@ export const Ch7Page: React.FC = () => {
     for (let i = 0; i < count; i++) {
       const lsb = res & 1;
       res = ((res >> 1) | (lsb << 7)) & 0xff;
+      cf = lsb;
+    }
+  } else if (shiftOp === 'rcl') {
+    cf = cfIn;
+    for (let i = 0; i < count; i++) {
+      const msb = (res >> 7) & 1;
+      res = ((res << 1) | cf) & 0xff;
+      cf = msb;
+    }
+  } else if (shiftOp === 'rcr') {
+    cf = cfIn;
+    for (let i = 0; i < count; i++) {
+      const lsb = res & 1;
+      res = ((res >> 1) | (cf << 7)) & 0xff;
       cf = lsb;
     }
   }
@@ -202,8 +237,8 @@ END main
             <Repeat size={18} />
             <span>{t('chapters.ch7.w1Title')}</span>
           </div>
-          <div dir="ltr" className="flex items-center gap-2 text-xs">
-            {(['shl', 'shr', 'sar', 'rol', 'ror'] as const).map((op) => (
+          <div dir="ltr" className="flex flex-wrap items-center gap-2 text-xs">
+            {(['shl', 'shr', 'sar', 'rol', 'ror', 'rcl', 'rcr'] as const).map((op) => (
               <button
                 key={op}
                 onClick={() => setShiftOp(op)}
@@ -216,6 +251,18 @@ END main
                 {op}
               </button>
             ))}
+            {(shiftOp === 'rcl' || shiftOp === 'rcr') && (
+              <button
+                onClick={() => setCfIn(cfIn ? 0 : 1)}
+                className={`px-2.5 py-1 rounded font-mono font-bold border transition ${
+                  cfIn
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                    : 'bg-slate-950 border-slate-700 text-slate-400'
+                }`}
+              >
+                {t('chapters.ch7.cfInBtn')}: {cfIn}
+              </button>
+            )}
           </div>
         </div>
 
@@ -549,6 +596,59 @@ shr ax, 9
 add ax, 1980
 ; AX = ${dosYear}`}
               </pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Widget 4: 64-Bit Extended Arithmetic (ADC/SBB, SHLD/SHRD) & ASCII/BCD Reference (Ch 7.1.9, 7.4–7.6) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span className="text-amber-400 font-bold text-sm">{t('chapters.ch7.w4ExtTitle')}</span>
+            <button
+              onClick={() => setAdcStep((s) => (s < 2 ? s + 1 : 0))}
+              className="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold"
+            >
+              {adcStep < 2 ? t('chapters.ch7.w4StepBtn') : t('chapters.ch7.w4ResetBtn')}
+            </button>
+          </div>
+
+          <div dir="ltr" className="p-3 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs space-y-2">
+            <div className="text-slate-400">Operand A = 00000001 : FFFFFFFFh &nbsp;|&nbsp; Operand B = 00000002 : 00000005h</div>
+            <div className="grid grid-cols-3 gap-2 text-center pt-1">
+              <div className={`p-2 rounded border ${adcStep >= 2 ? 'bg-emerald-950/30 border-emerald-500/40' : 'bg-slate-900 border-slate-800'}`}>
+                <span className="text-[10px] text-slate-400 block">EDX (High 32)</span>
+                <span className="font-bold text-emerald-300">{adcStep >= 2 ? '00000004h' : '00000001h'}</span>
+              </div>
+              <div className={`p-2 rounded border ${adcStep >= 1 ? 'bg-sky-950/30 border-sky-500/40' : 'bg-slate-900 border-slate-800'}`}>
+                <span className="text-[10px] text-slate-400 block">EAX (Low 32)</span>
+                <span className="font-bold text-sky-300">{adcStep >= 1 ? '00000004h' : 'FFFFFFFFh'}</span>
+              </div>
+              <div className={`p-2 rounded border ${adcStep >= 1 ? 'bg-amber-950/30 border-amber-500/40' : 'bg-slate-900 border-slate-800'}`}>
+                <span className="text-[10px] text-slate-400 block">Carry (CF)</span>
+                <span className="font-bold text-amber-300">{adcStep === 1 ? '1 (into ADC)' : '0'}</span>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-300 leading-relaxed">
+            {tNodes(`chapters.ch7.w4Step${adcStep}Desc` as 'chapters.ch7.w4Step0Desc')}
+          </p>
+        </div>
+
+        <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-3">
+          <div className="text-purple-400 font-bold text-sm border-b border-slate-800 pb-2">
+            {t('chapters.ch7.w4RefTitle')}
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+              <span dir="ltr" className="font-mono font-bold text-sky-300 block">SHLD / SHRD • CLC / STC / CMC</span>
+              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{tNodes('chapters.ch7.w4DoubleNote')}</p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+              <span dir="ltr" className="font-mono font-bold text-amber-300 block">AAA / AAS / AAM / AAD • DAA / DAS</span>
+              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{tNodes('chapters.ch7.w4BcdNote')}</p>
             </div>
           </div>
         </div>

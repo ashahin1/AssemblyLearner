@@ -79,6 +79,29 @@ export class InstructionDispatcher {
       diagnostics = ArithmeticInstructions.neg(ops[0], cpu, memory);
       return { flagDiagnostics: diagnostics };
     }
+    if (m === 'adc') {
+      diagnostics = ArithmeticInstructions.adc(ops[0], ops[1], cpu, memory);
+      return { flagDiagnostics: diagnostics };
+    }
+    if (m === 'sbb') {
+      diagnostics = ArithmeticInstructions.sbb(ops[0], ops[1], cpu, memory);
+      return { flagDiagnostics: diagnostics };
+    }
+    if (m === 'clc') {
+      return { flagDiagnostics: ArithmeticInstructions.clc(cpu) };
+    }
+    if (m === 'stc') {
+      return { flagDiagnostics: ArithmeticInstructions.stc(cpu) };
+    }
+    if (m === 'cmc') {
+      return { flagDiagnostics: ArithmeticInstructions.cmc(cpu) };
+    }
+    if (m === 'lahf') {
+      return { flagDiagnostics: ArithmeticInstructions.lahf(cpu) };
+    }
+    if (m === 'sahf') {
+      return { flagDiagnostics: ArithmeticInstructions.sahf(cpu) };
+    }
 
     // Stack (Ch 5)
     if (m === 'push') {
@@ -172,6 +195,8 @@ export class InstructionDispatcher {
     if (m === 'ror') return { flagDiagnostics: RotateInstructions.ror(ops[0], ops[1], cpu, memory) };
     if (m === 'rcl') return { flagDiagnostics: RotateInstructions.rcl(ops[0], ops[1], cpu, memory) };
     if (m === 'rcr') return { flagDiagnostics: RotateInstructions.rcr(ops[0], ops[1], cpu, memory) };
+    if (m === 'shld') return { flagDiagnostics: ShiftInstructions.shld(ops[0], ops[1], ops[2], cpu, memory) };
+    if (m === 'shrd') return { flagDiagnostics: ShiftInstructions.shrd(ops[0], ops[1], ops[2], cpu, memory) };
 
     // Multiply & Divide (Ch 7)
     if (m === 'mul') return { flagDiagnostics: MultiplyDivideInstructions.mul(ops[0], cpu, memory) };

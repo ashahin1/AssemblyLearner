@@ -43,6 +43,7 @@ export class Parser {
     // PASS 1: Symbol collection, Data Allocation, Label Addresses
     // -------------------------------------------------------------------------
     let codeAddress = MEMORY_LAYOUT.CODE_BASE;
+    this.syncLocationCounter();
 
     while (!this.isAtEnd()) {
       // Skip empty newlines and comments
@@ -93,40 +94,23 @@ export class Parser {
         }
       }
 
-      // Check for constant definition: IDENTIFIER = value or IDENTIFIER EQU value
-      if (this.check(TokenType.IDENTIFIER) && (this.checkNext(TokenType.EQUALS) || this.checkNextValue('equ'))) {
-        const idToken = this.advance();
-        this.advance(); // consume '=' or 'equ'
-        const exprTokens = this.collectUntilNewline();
-        try {
-          const evalResult = ExpressionEvaluator.evaluate(
-            exprTokens.map((t) => t.value),
-            this.symbols
-          );
-          this.symbols.set(idToken.value.toLowerCase(), {
-            name: idToken.value,
-            kind: 'constant',
-            address: 0,
-            value: evalResult.value,
-            sourceLine: idToken.line,
-          });
-        } catch (err: any) {
-          this.errors.push(
-            ErrorEngine.create(idToken.line, `Error evaluating constant '${idToken.value}': ${err.message}`, undefined, undefined, {
-              messageKey: 'engine.errors.evalConstant',
-              messageParams: { name: idToken.value, detail: err?.message ?? String(err) },
-              causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
-              causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
-            })
-          );
-        }
+      // Check for constant / text macro definition: IDENTIFIER (= | EQU | TEXTEQU) value
+      if (
+        this.check(TokenType.IDENTIFIER) &&
+        (this.checkNext(TokenType.EQUALS) || this.checkNextValue('equ') || this.checkNextValue('textequ'))
+      ) {
+        this.parseConstantDefinition();
         continue;
       }
 
-      // Handle Data Segment declarations
+      // Handle Data Segment declarations (ALIGN, LABEL, named var, unlabeled continuation)
       if (this.currentSegment === 'data') {
         try {
-          this.parseDataDeclaration();
+          if (this.checkValue('align')) {
+            this.parseAlignDirective();
+          } else {
+            this.parseDataDeclaration();
+          }
         } catch (err: any) {
           this.errors.push(
             ErrorEngine.create(current.line, `Syntax error in .data: ${err.message}`, undefined, undefined, {
@@ -138,6 +122,7 @@ export class Parser {
           );
           this.consumeToEndOfLine();
         }
+        this.syncLocationCounter();
         continue;
       }
 
@@ -259,31 +244,36 @@ export class Parser {
           continue;
         }
 
+        // Text-macro expansion when a statement starts with a TEXTEQU / EQU <...> symbol
+        if (this.check(TokenType.IDENTIFIER) && !this.checkNext(TokenType.COLON) && !this.checkNext(TokenType.PROC) && !this.checkNext(TokenType.ENDP)) {
+          const headSym = this.symbols.get(this.peek().value.toLowerCase());
+          if (headSym?.kind === 'constant' && headSym.textTokens && headSym.textTokens.length > 0) {
+            const lineToks = this.collectUntilNewline();
+            const expanded = this.expandTextTokens(lineToks);
+            const headTok = expanded[0];
+            if (headTok && (headTok.type === TokenType.INSTRUCTION || headTok.type === TokenType.DIRECTIVE)) {
+              const mnemonic = headTok.value.toLowerCase();
+              const restToks = expanded.slice(1);
+              const operandTokens = this.splitCommaOperands(restToks);
+              this.rawInstructions.push({
+                mnemonic,
+                operandTokens,
+                line: headTok.line,
+                text: `${mnemonic} ${operandTokens.map((op) => op.map((t) => t.value).join(' ')).join(', ')}`.trim(),
+                address: codeAddress++,
+              });
+              continue;
+            }
+          }
+        }
+
         // Standard Instruction
         if (this.check(TokenType.INSTRUCTION) || this.check(TokenType.DIRECTIVE)) {
           const instrToken = this.advance();
           const mnemonic = instrToken.value.toLowerCase();
-          const operandTokens: Token[][] = [];
-          let currentOp: Token[] = [];
-
-          while (!this.isAtLineEnd()) {
-            const tok = this.peek();
-            if (tok.type === TokenType.COMMA) {
-              if (currentOp.length > 0) {
-                operandTokens.push(currentOp);
-                currentOp = [];
-              }
-              this.advance();
-            } else if (tok.type === TokenType.COMMENT) {
-              this.advance();
-              break;
-            } else {
-              currentOp.push(this.advance());
-            }
-          }
-          if (currentOp.length > 0) {
-            operandTokens.push(currentOp);
-          }
+          const lineRest = this.collectUntilNewline();
+          const expandedRest = this.expandTextTokens(lineRest);
+          const operandTokens = this.splitCommaOperands(expandedRest);
 
           if (mnemonic === 'ret' && this.currentProcUses.length > 0) {
             for (let r = this.currentProcUses.length - 1; r >= 0; r--) {
@@ -302,11 +292,10 @@ export class Parser {
             mnemonic,
             operandTokens,
             line: instrToken.line,
-            text: `${mnemonic} ${operandTokens.map((op) => op.map((t) => t.value).join(' ')).join(', ')}`,
+            text: `${mnemonic} ${operandTokens.map((op) => op.map((t) => t.value).join(' ')).join(', ')}`.trim(),
             address: codeAddress,
           });
           codeAddress++;
-          this.consumeToEndOfLine();
           continue;
         }
 
@@ -419,156 +408,485 @@ export class Parser {
   // Helper methods for Pass 1 & Pass 2
   // ---------------------------------------------------------------------------
 
+  private syncLocationCounter(): void {
+    this.symbols.set('$', {
+      name: '$',
+      kind: 'constant',
+      address: this.dataOffset,
+      value: this.dataOffset,
+      sourceLine: 0,
+      constantKind: 'equals',
+    });
+  }
+
+  private expandTextTokens(tokens: Token[], depth: number = 0): Token[] {
+    if (depth >= 8) return tokens;
+    let changed = false;
+    const out: Token[] = [];
+
+    for (const tok of tokens) {
+      if (tok.type === TokenType.IDENTIFIER) {
+        const sym = this.symbols.get(tok.value.toLowerCase());
+        if (sym?.kind === 'constant' && sym.textTokens && sym.textTokens.length > 0) {
+          for (const inner of sym.textTokens) {
+            out.push({ ...inner, line: tok.line });
+          }
+          changed = true;
+          continue;
+        }
+      }
+      out.push(tok);
+    }
+
+    return changed ? this.expandTextTokens(out, depth + 1) : out;
+  }
+
+  private splitCommaOperands(tokens: Token[]): Token[][] {
+    const operandTokens: Token[][] = [];
+    let currentOp: Token[] = [];
+    for (const tok of tokens) {
+      if (tok.type === TokenType.COMMA) {
+        if (currentOp.length > 0) {
+          operandTokens.push(currentOp);
+          currentOp = [];
+        }
+      } else if (tok.type === TokenType.COMMENT) {
+        break;
+      } else {
+        currentOp.push(tok);
+      }
+    }
+    if (currentOp.length > 0) {
+      operandTokens.push(currentOp);
+    }
+    return operandTokens;
+  }
+
+  private parseConstantDefinition(): void {
+    this.syncLocationCounter();
+    const idToken = this.advance();
+    const opTok = this.advance(); // '=', 'equ', or 'textequ'
+    const constantKind: 'equals' | 'equ' | 'textequ' =
+      opTok.type === TokenType.EQUALS ? 'equals' : opTok.value.toLowerCase() === 'textequ' ? 'textequ' : 'equ';
+
+    const existing = this.symbols.get(idToken.value.toLowerCase());
+    if (existing?.kind === 'constant' && existing.constantKind === 'equ') {
+      this.consumeToEndOfLine();
+      this.errors.push(
+        ErrorEngine.create(
+          idToken.line,
+          `Cannot redefine EQU constant '${idToken.value}' (use '=' for redefinable numeric constants)`,
+          undefined,
+          undefined,
+          {
+            messageKey: 'engine.errors.equRedefinition',
+            messageParams: { name: idToken.value },
+          }
+        )
+      );
+      return;
+    }
+
+    const exprTokens = this.collectUntilNewline();
+
+    // Angle-bracket text macro: name EQU <...> or name TEXTEQU <...>
+    if (
+      (constantKind === 'equ' || constantKind === 'textequ') &&
+      exprTokens.length >= 2 &&
+      exprTokens[0].type === TokenType.LANGLE &&
+      exprTokens[exprTokens.length - 1].type === TokenType.RANGLE
+    ) {
+      const inner = exprTokens.slice(1, -1);
+      this.symbols.set(idToken.value.toLowerCase(), {
+        name: idToken.value,
+        kind: 'constant',
+        address: 0,
+        sourceLine: idToken.line,
+        constantKind,
+        textTokens: inner,
+      });
+      return;
+    }
+
+    // TEXTEQU %constExpr
+    if (constantKind === 'textequ' && exprTokens[0]?.value === '%') {
+      try {
+        const expanded = this.expandTextTokens(exprTokens.slice(1));
+        const evalResult = ExpressionEvaluator.evaluate(
+          expanded.map((t) => t.value),
+          this.symbols
+        );
+        const valStr = String(evalResult.value);
+        this.symbols.set(idToken.value.toLowerCase(), {
+          name: idToken.value,
+          kind: 'constant',
+          address: 0,
+          value: evalResult.value,
+          sourceLine: idToken.line,
+          constantKind: 'textequ',
+          textTokens: [
+            {
+              type: TokenType.NUMBER,
+              value: valStr,
+              numericValue: evalResult.value,
+              line: idToken.line,
+              column: idToken.column,
+            },
+          ],
+        });
+      } catch (err: any) {
+        this.errors.push(
+          ErrorEngine.create(idToken.line, `Error evaluating constant '${idToken.value}': ${err.message}`, undefined, undefined, {
+            messageKey: 'engine.errors.evalConstant',
+            messageParams: { name: idToken.value, detail: err?.message ?? String(err) },
+            causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
+            causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
+          })
+        );
+      }
+      return;
+    }
+
+    // TEXTEQU existingMacroName
+    if (constantKind === 'textequ' && exprTokens.length === 1 && exprTokens[0].type === TokenType.IDENTIFIER) {
+      const srcMacro = this.symbols.get(exprTokens[0].value.toLowerCase());
+      if (srcMacro?.kind === 'constant' && srcMacro.textTokens) {
+        this.symbols.set(idToken.value.toLowerCase(), {
+          name: idToken.value,
+          kind: 'constant',
+          address: 0,
+          value: srcMacro.value,
+          sourceLine: idToken.line,
+          constantKind: 'textequ',
+          textTokens: [...srcMacro.textTokens],
+        });
+        return;
+      }
+    }
+
+    // Standard numeric constant expression (= or EQU)
+    try {
+      const expanded = this.expandTextTokens(exprTokens);
+      const evalResult = ExpressionEvaluator.evaluate(
+        expanded.map((t) => t.value),
+        this.symbols
+      );
+      this.symbols.set(idToken.value.toLowerCase(), {
+        name: idToken.value,
+        kind: 'constant',
+        address: 0,
+        value: evalResult.value,
+        sourceLine: idToken.line,
+        constantKind,
+      });
+    } catch (err: any) {
+      this.errors.push(
+        ErrorEngine.create(idToken.line, `Error evaluating constant '${idToken.value}': ${err.message}`, undefined, undefined, {
+          messageKey: 'engine.errors.evalConstant',
+          messageParams: { name: idToken.value, detail: err?.message ?? String(err) },
+          causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
+          causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
+        })
+      );
+    }
+  }
+
+  private parseAlignDirective(): void {
+    const alignTok = this.advance(); // consume ALIGN
+    const rest = this.collectUntilNewline();
+    let alignVal = 4;
+    if (rest.length > 0) {
+      try {
+        alignVal = ExpressionEvaluator.evaluate(
+          this.expandTextTokens(rest).map((t) => t.value),
+          this.symbols
+        ).value;
+      } catch {
+        alignVal = -1;
+      }
+    }
+    if (![1, 2, 4, 8, 16].includes(alignVal)) {
+      this.errors.push(
+        ErrorEngine.create(
+          alignTok.line,
+          `Invalid ALIGN boundary '${rest.map((t) => t.value).join(' ')}' (must be 1, 2, 4, 8, or 16)`,
+          undefined,
+          undefined,
+          {
+            messageKey: 'engine.errors.invalidAlign',
+            messageParams: { value: rest.map((t) => t.value).join(' ') || '?' },
+          }
+        )
+      );
+      return;
+    }
+    const rem = this.dataOffset % alignVal;
+    if (rem !== 0) {
+      this.dataOffset += alignVal - rem;
+    }
+  }
+
   private parseDataDeclaration(): void {
-    const varNameToken = this.peek();
-    if (varNameToken.type !== TokenType.IDENTIFIER) {
+    this.syncLocationCounter();
+    const firstTok = this.peek();
+
+    // name LABEL <DATA_TYPE> (zero storage alias for current dataOffset)
+    if (firstTok.type === TokenType.IDENTIFIER && this.checkNextValue('label')) {
+      const labelTok = this.advance();
+      this.advance(); // consume LABEL
+      const typeTok = this.peek();
+      if (typeTok.type !== TokenType.DATA_TYPE) {
+        this.errors.push(
+          ErrorEngine.create(
+            labelTok.line,
+            `Expected data type (BYTE, WORD, DWORD) for variable '${labelTok.value}', found '${typeTok.value}'`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.expectedDataType',
+              messageParams: { name: labelTok.value, found: typeTok.value },
+            }
+          )
+        );
+        this.consumeToEndOfLine();
+        return;
+      }
+      this.advance();
+      const dType = this.getDataType(typeTok.value);
+      const isSigned = this.isSignedDataType(typeTok.value);
+      this.symbols.set(labelTok.value.toLowerCase(), {
+        name: labelTok.value,
+        kind: 'variable',
+        address: this.dataOffset,
+        dataType: dType,
+        isSigned,
+        elementCount: 1,
+        totalBytes: dType,
+        sourceLine: labelTok.line,
+      });
+      this.consumeToEndOfLine();
+      return;
+    }
+
+    let varNameToken: Token | null = null;
+    if (firstTok.type === TokenType.IDENTIFIER) {
+      varNameToken = this.advance();
+    } else if (firstTok.type !== TokenType.DATA_TYPE) {
       this.advance();
       this.consumeToEndOfLine();
       return;
     }
 
-    const varName = this.advance().value;
     const typeToken = this.peek();
+    const declLine = (varNameToken ?? typeToken).line;
 
     if (typeToken.type !== TokenType.DATA_TYPE) {
-      this.errors.push(
-        ErrorEngine.create(
-          varNameToken.line,
-          `Expected data type (BYTE, WORD, DWORD) for variable '${varName}', found '${typeToken.value}'`,
-          undefined,
-          undefined,
-          {
-            messageKey: 'engine.errors.expectedDataType',
-            messageParams: { name: varName, found: typeToken.value },
-          }
-        )
-      );
+      if (varNameToken) {
+        this.errors.push(
+          ErrorEngine.create(
+            declLine,
+            `Expected data type (BYTE, WORD, DWORD) for variable '${varNameToken.value}', found '${typeToken.value}'`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.expectedDataType',
+              messageParams: { name: varNameToken.value, found: typeToken.value },
+            }
+          )
+        );
+      }
       this.consumeToEndOfLine();
       return;
     }
 
     this.advance(); // consume data type
+    const typeKeyword = typeToken.value.toUpperCase();
     const dType = this.getDataType(typeToken.value);
+    const isSigned = this.isSignedDataType(typeToken.value);
     const startAddress = this.dataOffset;
+
+    // Collect logical initializer tokens (continuing across lines ending in ',')
+    const rawInitTokens = this.collectDataInitializerLineTokens();
+    const initTokens = this.expandTextTokens(rawInitTokens);
+
+    const { elementCount, totalBytes } = this.parseDataInitializerList(
+      initTokens,
+      0,
+      dType,
+      isSigned,
+      typeKeyword,
+      declLine,
+      false
+    );
+
+    if (varNameToken) {
+      this.symbols.set(varNameToken.value.toLowerCase(), {
+        name: varNameToken.value,
+        kind: 'variable',
+        address: startAddress,
+        dataType: dType,
+        isSigned,
+        elementCount,
+        totalBytes,
+        sourceLine: varNameToken.line,
+      });
+    }
+  }
+
+  private collectDataInitializerLineTokens(): Token[] {
+    const collected: Token[] = [];
+    while (!this.isAtEnd()) {
+      while (!this.isAtLineEnd()) {
+        collected.push(this.advance());
+      }
+      this.consumeToEndOfLine();
+      // Continue onto next line if the logical item list ended with a comma
+      if (collected.length > 0 && collected[collected.length - 1].type === TokenType.COMMA) {
+        while (!this.isAtEnd() && (this.check(TokenType.NEWLINE) || this.check(TokenType.COMMENT))) {
+          this.advance();
+        }
+        continue;
+      }
+      break;
+    }
+    return collected;
+  }
+
+  private parseDataInitializerList(
+    tokens: Token[],
+    startIdx: number,
+    dType: DataType,
+    isSigned: boolean,
+    typeKeyword: string,
+    declLine: number,
+    stopAtRParen: boolean
+  ): { nextIdx: number; elementCount: number; totalBytes: number } {
+    let idx = startIdx;
     let elementCount = 0;
     let totalBytes = 0;
 
-    // Collect values (comma separated, DUP, strings)
-    while (!this.isAtLineEnd()) {
-      const tok = this.peek();
+    while (idx < tokens.length) {
+      const tok = tokens[idx];
+      if (stopAtRParen && tok.type === TokenType.RPAREN) {
+        break;
+      }
+      if (tok.type === TokenType.COMMA) {
+        idx++;
+        continue;
+      }
 
       // String literal: msg BYTE "Hello", 0
       if (tok.type === TokenType.STRING) {
-        this.advance();
+        idx++;
         for (let i = 0; i < tok.value.length; i++) {
           this.initialData.set(this.dataOffset++, tok.value.charCodeAt(i));
           totalBytes++;
           elementCount++;
         }
-        if (this.match(TokenType.COMMA)) continue;
-        break;
+        if (tokens[idx]?.type === TokenType.COMMA) idx++;
+        continue;
       }
 
-      // DUP operator: <count> DUP(val) where count can be number or constant identifier
+      // Nested or standard DUP operator: <count> DUP(...)
       const isCountToken =
         tok.type === TokenType.NUMBER ||
         (tok.type === TokenType.IDENTIFIER && this.symbols.has(tok.value.toLowerCase()));
 
-      if (isCountToken && this.checkNextValue('dup')) {
+      if (isCountToken && tokens[idx + 1]?.value.toLowerCase() === 'dup') {
         let count = 1;
         if (tok.type === TokenType.NUMBER) {
           count = tok.numericValue ?? 1;
         } else {
           count = this.symbols.get(tok.value.toLowerCase())?.value ?? 1;
         }
-        this.advance(); // consume count
-        this.advance(); // consume DUP
+        idx += 2; // consume count & DUP
 
-        if (!this.match(TokenType.LPAREN)) {
+        if (tokens[idx]?.type !== TokenType.LPAREN) {
           this.errors.push(
-            ErrorEngine.create(varNameToken.line, "Expected '(' after DUP", undefined, undefined, {
+            ErrorEngine.create(declLine, "Expected '(' after DUP", undefined, undefined, {
               messageKey: 'engine.errors.expectedDupOpenParen',
             })
           );
-          this.consumeToEndOfLine();
-          return;
+          return { nextIdx: tokens.length, elementCount, totalBytes };
         }
+        idx++; // consume '('
 
-        let fillVal = 0;
-        if (this.checkValue('?')) {
-          this.advance();
-          fillVal = 0;
-        } else {
-          const innerTokens: Token[] = [];
-          while (!this.isAtLineEnd() && !this.check(TokenType.RPAREN)) {
-            innerTokens.push(this.advance());
-          }
-          if (innerTokens.length > 0) {
-            try {
-              fillVal = ExpressionEvaluator.evaluate(
-                innerTokens.map((t) => t.value),
-                this.symbols
-              ).value;
-            } catch (err: any) {
-              this.errors.push(
-                ErrorEngine.create(
-                  varNameToken.line,
-                  `Error evaluating DUP expression: ${err.message}`,
-                  undefined,
-                  undefined,
-                  {
-                    messageKey: 'engine.errors.evalDupExpr',
-                    messageParams: { detail: err?.message ?? String(err) },
-                    causeKey: err instanceof LocalizableError ? err.messageKey : undefined,
-                    causeParams: err instanceof LocalizableError ? err.messageParams : undefined,
-                  }
-                )
-              );
-              fillVal = 0;
-            }
-          }
-        }
+        const patternStart = idx;
+        const innerStartOffset = this.dataOffset;
+        const firstPass = this.parseDataInitializerList(
+          tokens,
+          patternStart,
+          dType,
+          isSigned,
+          typeKeyword,
+          declLine,
+          true
+        );
+        idx = firstPass.nextIdx;
 
-        if (!this.match(TokenType.RPAREN)) {
+        if (tokens[idx]?.type !== TokenType.RPAREN) {
           this.errors.push(
-            ErrorEngine.create(varNameToken.line, "Expected ')' after DUP value", undefined, undefined, {
+            ErrorEngine.create(declLine, "Expected ')' after DUP value", undefined, undefined, {
               messageKey: 'engine.errors.expectedDupCloseParen',
             })
           );
-          this.consumeToEndOfLine();
-          return;
+          return { nextIdx: tokens.length, elementCount, totalBytes };
         }
+        idx++; // consume ')'
 
         count = Math.max(0, Math.min(65536, count));
-        for (let i = 0; i < count; i++) {
-          this.writeTypeBytes(fillVal, dType);
-          totalBytes += dType;
-          elementCount++;
+        if (count === 0) {
+          // Rewind firstPass bytes when DUP count is 0
+          for (let a = innerStartOffset; a < this.dataOffset; a++) {
+            this.initialData.delete(a);
+          }
+          this.dataOffset = innerStartOffset;
+        } else {
+          const patternLen = firstPass.totalBytes;
+          const patternBytes: number[] = [];
+          for (let b = 0; b < patternLen; b++) {
+            patternBytes.push(this.initialData.get(innerStartOffset + b) ?? 0);
+          }
+          elementCount += firstPass.elementCount;
+          totalBytes += patternLen;
+
+          for (let rep = 1; rep < count; rep++) {
+            for (let b = 0; b < patternLen; b++) {
+              this.initialData.set(this.dataOffset++, patternBytes[b]);
+            }
+            elementCount += firstPass.elementCount;
+            totalBytes += patternLen;
+          }
         }
-        if (this.match(TokenType.COMMA)) continue;
-        break;
+
+        if (tokens[idx]?.type === TokenType.COMMA) idx++;
+        continue;
       }
 
-      // Uninitialized value: val DWORD ?
+      // Uninitialized '?': val DWORD ?
       if (tok.value === '?') {
-        this.advance();
+        idx++;
         this.writeTypeBytes(0, dType);
         totalBytes += dType;
         elementCount++;
-        if (this.match(TokenType.COMMA)) continue;
-        break;
+        if (tokens[idx]?.type === TokenType.COMMA) idx++;
+        continue;
       }
 
-      // Check for comment
-      if (tok.type === TokenType.COMMENT) {
-        this.advance();
-        break;
-      }
-
-      // Expressions, negative numbers, constants: e.g. -15, 100, CONST + 4
+      // Constant expression initializer
       const exprTokens: Token[] = [];
-      while (!this.isAtLineEnd() && !this.check(TokenType.COMMA) && !this.check(TokenType.COMMENT)) {
-        exprTokens.push(this.advance());
+      let parenDepth = 0;
+      while (idx < tokens.length) {
+        const cur = tokens[idx];
+        if (cur.type === TokenType.LPAREN) parenDepth++;
+        else if (cur.type === TokenType.RPAREN) {
+          if (stopAtRParen && parenDepth === 0) break;
+          if (parenDepth > 0) parenDepth--;
+        } else if (cur.type === TokenType.COMMA && parenDepth === 0) {
+          break;
+        }
+        exprTokens.push(cur);
+        idx++;
       }
 
       if (exprTokens.length > 0) {
@@ -577,14 +895,35 @@ export class Parser {
             exprTokens.map((t) => t.value),
             this.symbols
           );
-          this.writeTypeBytes(evalRes.value, dType);
+          if (!this.isInitializerInRange(evalRes.value, dType, isSigned)) {
+            const bounds = this.getInitializerBounds(dType, isSigned);
+            this.errors.push(
+              ErrorEngine.create(
+                declLine,
+                `Initializer value ${evalRes.value} is out of range for ${typeKeyword} (${bounds.min}..${bounds.max})`,
+                undefined,
+                undefined,
+                {
+                  messageKey: 'engine.errors.initializerOutOfRange',
+                  messageParams: {
+                    value: evalRes.value,
+                    type: typeKeyword,
+                    min: bounds.min,
+                    max: bounds.max,
+                  },
+                }
+              )
+            );
+          } else {
+            this.writeTypeBytes(evalRes.value, dType);
+          }
           totalBytes += dType;
           elementCount++;
         } catch (err: any) {
           const initExpr = exprTokens.map((t) => t.value).join(' ');
           this.errors.push(
             ErrorEngine.create(
-              varNameToken.line,
+              declLine,
               `Error evaluating initializer '${initExpr}': ${err.message}`,
               undefined,
               undefined,
@@ -597,24 +936,34 @@ export class Parser {
             )
           );
         }
-        if (this.match(TokenType.COMMA)) continue;
-        break;
+        if (tokens[idx]?.type === TokenType.COMMA) idx++;
+        continue;
       }
 
-      this.advance();
+      idx++;
     }
 
-    this.symbols.set(varName.toLowerCase(), {
-      name: varName,
-      kind: 'variable',
-      address: startAddress,
-      dataType: dType,
-      elementCount,
-      totalBytes,
-      sourceLine: varNameToken.line,
-    });
+    return { nextIdx: idx, elementCount, totalBytes };
+  }
 
-    this.consumeToEndOfLine();
+  private isSignedDataType(name: string): boolean {
+    const n = name.toLowerCase();
+    return n === 'sbyte' || n === 'sword' || n === 'sdword';
+  }
+
+  private getInitializerBounds(size: DataType, isSigned: boolean): { min: number; max: number } {
+    if (size === DataType.BYTE) {
+      return isSigned ? { min: -128, max: 127 } : { min: -128, max: 255 };
+    }
+    if (size === DataType.WORD) {
+      return isSigned ? { min: -32768, max: 32767 } : { min: -32768, max: 65535 };
+    }
+    return isSigned ? { min: -2147483648, max: 2147483647 } : { min: -2147483648, max: 4294967295 };
+  }
+
+  private isInitializerInRange(val: number, size: DataType, isSigned: boolean): boolean {
+    const { min, max } = this.getInitializerBounds(size, isSigned);
+    return val >= min && val <= max;
   }
 
   private writeTypeBytes(val: number, size: DataType): void {
@@ -715,6 +1064,7 @@ export class Parser {
         return {
           kind: 'label',
           symbolRef: labelName,
+          rawText: tokens[0].value,
         };
       }
     }
@@ -726,7 +1076,10 @@ export class Parser {
         this.symbols
       );
       return { kind: 'immediate', immediate: evalRes.value };
-    } catch {
+    } catch (err: any) {
+      if (err instanceof LocalizableError && err.messageKey) {
+        throw err;
+      }
       const syntax = tokens.map((t) => t.value).join(' ');
       throw new LocalizableError(`Line ${line}: Invalid operand syntax: '${syntax}'`, {
         messageKey: 'engine.errors.invalidOperandSyntax',
@@ -1072,7 +1425,11 @@ export class Parser {
     const m = mnemonic.toLowerCase();
 
     // 0-operand instructions
-    const noOpInstrs = ['ret', 'pushad', 'popad', 'pushfd', 'popfd', 'cbw', 'cwd', 'cdq', 'exit', 'crlf', 'clrscr', 'dumpregs', 'waitmsg'];
+    const noOpInstrs = [
+      'ret', 'pushad', 'popad', 'pushfd', 'popfd',
+      'clc', 'stc', 'cmc', 'lahf', 'sahf',
+      'cbw', 'cwd', 'cdq', 'exit', 'crlf', 'clrscr', 'dumpregs', 'waitmsg',
+    ];
     if (noOpInstrs.includes(m)) {
       if (operands.length > 0) {
         this.errors.push(
@@ -1090,6 +1447,7 @@ export class Parser {
       'inc', 'dec', 'neg', 'not', 'push', 'pop', 'mul', 'div', 'idiv',
       'call', 'jmp',
       'jz', 'je', 'jnz', 'jne', 'jc', 'jnc', 'js', 'jns', 'jo', 'jno',
+      'jp', 'jpe', 'jnp', 'jpo', 'jcxz', 'jecxz',
       'ja', 'jnbe', 'jae', 'jnb', 'jb', 'jnae', 'jbe', 'jna',
       'jg', 'jnle', 'jge', 'jnl', 'jl', 'jnge', 'jle', 'jng',
       'loop', 'loope', 'loopz', 'loopne', 'loopnz',
@@ -1108,7 +1466,7 @@ export class Parser {
 
     // 2-operand instructions
     const twoOpInstrs = [
-      'mov', 'movzx', 'movsx', 'xchg', 'lea', 'add', 'sub', 'cmp',
+      'mov', 'movzx', 'movsx', 'xchg', 'lea', 'add', 'sub', 'adc', 'sbb', 'cmp',
       'and', 'or', 'xor', 'test', 'shl', 'shr', 'sal', 'sar', 'rol', 'ror', 'rcl', 'rcr'
     ];
     if (twoOpInstrs.includes(m)) {
@@ -1116,6 +1474,19 @@ export class Parser {
         this.errors.push(
           ErrorEngine.create(line, `Expected 2 operands for '${m.toUpperCase()}', found ${operands.length}.`, undefined, undefined, {
             messageKey: 'engine.errors.expectedTwoOperands',
+            messageParams: { mnemonic: m.toUpperCase(), count: operands.length },
+          })
+        );
+        return;
+      }
+    }
+
+    // 3-operand double-precision shift instructions (SHLD, SHRD)
+    if (m === 'shld' || m === 'shrd') {
+      if (operands.length !== 3) {
+        this.errors.push(
+          ErrorEngine.create(line, `Expected 3 operands for '${m.toUpperCase()}', found ${operands.length}.`, undefined, undefined, {
+            messageKey: 'engine.errors.shldShrdOperands',
             messageParams: { mnemonic: m.toUpperCase(), count: operands.length },
           })
         );
@@ -1136,10 +1507,74 @@ export class Parser {
       }
     }
 
+    // Reject unresolved symbol / un-prefixed hex / C-style 0x literals on non-branch instructions
+    const branchInstrs = new Set([
+      'call', 'jmp',
+      'jz', 'je', 'jnz', 'jne', 'jc', 'jnc', 'js', 'jns', 'jo', 'jno',
+      'jp', 'jpe', 'jnp', 'jpo', 'jcxz', 'jecxz',
+      'ja', 'jnbe', 'jae', 'jnb', 'jb', 'jnae', 'jbe', 'jna',
+      'jg', 'jnle', 'jge', 'jnl', 'jl', 'jnge', 'jle', 'jng',
+      'loop', 'loope', 'loopz', 'loopne', 'loopnz',
+    ]);
+    if (!branchInstrs.has(m)) {
+      for (const op of operands) {
+        if (op.kind === 'label') {
+          const tokStr = op.rawText ?? op.symbolRef ?? '';
+          if (/^0x[0-9a-f]+$/i.test(tokStr)) {
+            const masmHex = /^[a-f]/i.test(tokStr.slice(2)) ? `0${tokStr.slice(2)}h` : `${tokStr.slice(2)}h`;
+            this.errors.push(
+              ErrorEngine.create(
+                line,
+                `C-style hex literal '${tokStr}' is not valid MASM syntax (use '${masmHex}').`,
+                `Replace '${tokStr}' with '${masmHex}'.`,
+                undefined,
+                {
+                  messageKey: 'engine.errors.cStyleHexForbidden',
+                  messageParams: { token: tokStr, masmHex },
+                  suggestionKey: 'engine.suggestions.useMasmHex',
+                  suggestionParams: { token: tokStr, masmHex },
+                }
+              )
+            );
+            return;
+          }
+          if (/^[a-f][0-9a-f]*h$/i.test(tokStr)) {
+            const fixed = `0${tokStr}`;
+            this.errors.push(
+              ErrorEngine.create(
+                line,
+                `Hex literal '${tokStr}' starting with a letter must begin with '0' (use '${fixed}').`,
+                `Change '${tokStr}' to '${fixed}'.`,
+                undefined,
+                {
+                  messageKey: 'engine.errors.hexMissingLeadingZero',
+                  messageParams: { token: tokStr, fixed },
+                  suggestionKey: 'engine.suggestions.addLeadingZero',
+                  suggestionParams: { token: tokStr, fixed },
+                }
+              )
+            );
+            return;
+          }
+          const closest = ErrorEngine.findClosestMatch(tokStr.toLowerCase(), Array.from(this.symbols.keys()));
+          const sug = closest ? `Did you mean '${closest}'?` : undefined;
+          this.errors.push(
+            ErrorEngine.create(line, `Undefined symbol '${tokStr}'.`, sug, undefined, {
+              messageKey: 'engine.errors.undefinedSymbol',
+              messageParams: { symbol: tokStr },
+              suggestionKey: closest ? 'engine.suggestions.didYouMean' : undefined,
+              suggestionParams: closest ? { candidate: closest } : undefined,
+            })
+          );
+          return;
+        }
+      }
+    }
+
     // Disallow immediate destinations
     const writeDestInstrs = [
-      'mov', 'movzx', 'movsx', 'add', 'sub', 'inc', 'dec', 'neg', 'not',
-      'pop', 'shl', 'shr', 'sal', 'sar', 'rol', 'ror', 'rcl', 'rcr', 'and', 'or', 'xor'
+      'mov', 'movzx', 'movsx', 'add', 'sub', 'adc', 'sbb', 'inc', 'dec', 'neg', 'not',
+      'pop', 'shl', 'shr', 'sal', 'sar', 'rol', 'ror', 'rcl', 'rcr', 'shld', 'shrd', 'and', 'or', 'xor'
     ];
     if (writeDestInstrs.includes(m) && operands.length >= 1 && operands[0].kind === 'immediate') {
       this.errors.push(
@@ -1187,7 +1622,7 @@ export class Parser {
     }
 
     // Memory to memory check
-    if (['mov', 'add', 'sub', 'cmp', 'and', 'or', 'xor', 'test'].includes(m)) {
+    if (['mov', 'add', 'sub', 'adc', 'sbb', 'cmp', 'and', 'or', 'xor', 'test'].includes(m)) {
       if (operands.length === 2 && operands[0].kind === 'memory' && operands[1].kind === 'memory') {
         this.errors.push(
           ErrorEngine.create(
@@ -1207,7 +1642,7 @@ export class Parser {
     }
 
     // Operand size inference for untyped memory operands
-    if (['mov', 'xchg', 'add', 'sub', 'cmp', 'and', 'or', 'xor', 'test'].includes(m)) {
+    if (['mov', 'xchg', 'add', 'sub', 'adc', 'sbb', 'cmp', 'and', 'or', 'xor', 'test'].includes(m)) {
       if (operands[0]?.kind === 'memory' && operands[0].size === undefined && operands[1]?.kind === 'register' && operands[1].size !== undefined) {
         operands[0].size = operands[1].size;
       }
@@ -1253,6 +1688,20 @@ export class Parser {
       if (operands[0]?.kind === 'memory' && operands[0].size === undefined) {
         operands[0].size = 4;
       }
+      if (operands[0]?.size === 1) {
+        this.errors.push(
+          ErrorEngine.create(
+            line,
+            `'${m.toUpperCase()}' cannot operate on an 8-bit operand in x86 assembly.`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.pushPop8Bit',
+              messageParams: { mnemonic: m.toUpperCase() },
+            }
+          )
+        );
+      }
     } else if (['mul', 'div', 'idiv'].includes(m)) {
       if (operands[0]?.kind === 'immediate') {
         this.errors.push(
@@ -1263,6 +1712,97 @@ export class Parser {
             undefined,
             {
               messageKey: 'engine.errors.mulDivImmediate',
+              messageParams: { mnemonic: m.toUpperCase() },
+            }
+          )
+        );
+      }
+    } else if (['shl', 'shr', 'sal', 'sar', 'rol', 'ror', 'rcl', 'rcr'].includes(m)) {
+      const countOp = operands[1];
+      const isValidCl = countOp?.kind === 'register' && countOp.register?.toLowerCase() === 'cl';
+      const isValidImm8 =
+        countOp?.kind === 'immediate' &&
+        countOp.immediate !== undefined &&
+        countOp.immediate >= 0 &&
+        countOp.immediate <= 255;
+      if (!isValidCl && !isValidImm8) {
+        this.errors.push(
+          ErrorEngine.create(
+            line,
+            `Shift/rotate count in '${m.toUpperCase()}' must be 'CL' or an 8-bit immediate (0–255).`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.invalidShiftCount',
+              messageParams: { mnemonic: m.toUpperCase() },
+            }
+          )
+        );
+      }
+    } else if (m === 'shld' || m === 'shrd') {
+      if (operands[0]?.kind === 'memory' && operands[0].size === undefined && operands[1]?.kind === 'register' && operands[1].size !== undefined) {
+        operands[0].size = operands[1].size;
+      }
+      if (operands[1]?.kind !== 'register') {
+        this.errors.push(
+          ErrorEngine.create(
+            line,
+            `Second operand of '${m.toUpperCase()}' must be a 16-bit or 32-bit register.`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.shldShrdSrcNotReg',
+              messageParams: { mnemonic: m.toUpperCase() },
+            }
+          )
+        );
+      } else if (operands[0]?.size === 1 || operands[1]?.size === 1) {
+        this.errors.push(
+          ErrorEngine.create(
+            line,
+            `'${m.toUpperCase()}' only supports 16-bit or 32-bit operands (8-bit operands are invalid).`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.shldShrd8Bit',
+              messageParams: { mnemonic: m.toUpperCase() },
+            }
+          )
+        );
+      } else if (operands[0]?.size && operands[1]?.size && operands[0].size !== operands[1].size) {
+        this.errors.push(
+          ErrorEngine.create(
+            line,
+            `Operand size mismatch in '${m.toUpperCase()}': destination is ${operands[0].size * 8}-bit, but source is ${operands[1].size * 8}-bit.`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.sizeMismatch',
+              messageParams: {
+                mnemonic: m.toUpperCase(),
+                destBits: operands[0].size * 8,
+                srcBits: operands[1].size * 8,
+              },
+            }
+          )
+        );
+      }
+      const countOp = operands[2];
+      const isValidCl = countOp?.kind === 'register' && countOp.register?.toLowerCase() === 'cl';
+      const isValidImm8 =
+        countOp?.kind === 'immediate' &&
+        countOp.immediate !== undefined &&
+        countOp.immediate >= 0 &&
+        countOp.immediate <= 255;
+      if (!isValidCl && !isValidImm8) {
+        this.errors.push(
+          ErrorEngine.create(
+            line,
+            `Shift/rotate count in '${m.toUpperCase()}' must be 'CL' or an 8-bit immediate (0–255).`,
+            undefined,
+            undefined,
+            {
+              messageKey: 'engine.errors.invalidShiftCount',
               messageParams: { mnemonic: m.toUpperCase() },
             }
           )

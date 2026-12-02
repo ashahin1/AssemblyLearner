@@ -103,6 +103,24 @@ export class ExpressionEvaluator {
       const num = this.parseNumericLiteral(token);
       if (num !== null) return num;
 
+      if (/^0x[0-9a-f]+$/i.test(token)) {
+        const masmHex = /^[a-f]/i.test(token.slice(2)) ? `0${token.slice(2)}h` : `${token.slice(2)}h`;
+        throw new LocalizableError(`C-style hex literal '${token}' is not valid MASM syntax (use '${masmHex}')`, {
+          messageKey: 'engine.errors.cStyleHexForbidden',
+          messageParams: { token, masmHex },
+        });
+      }
+
+      if (/^[a-f][0-9a-f]*h$/i.test(token)) {
+        throw new LocalizableError(
+          `Hex literal '${token}' starting with a letter must begin with '0' (use '0${token}')`,
+          {
+            messageKey: 'engine.errors.hexMissingLeadingZero',
+            messageParams: { token, fixed: `0${token}` },
+          }
+        );
+      }
+
       throw new LocalizableError(`Invalid token in expression: '${token}'`, {
         messageKey: 'engine.errors.exprInvalidToken',
         messageParams: { token },
@@ -164,12 +182,10 @@ export class ExpressionEvaluator {
 
   static parseNumericLiteral(text: string): number | null {
     const raw = text.toLowerCase();
-    if (raw.startsWith('0x')) {
-      const p = parseInt(raw.slice(2), 16);
-      return isNaN(p) ? null : p;
-    }
     if (raw.endsWith('h')) {
-      const p = parseInt(raw.slice(0, -1), 16);
+      const hexStr = raw.slice(0, -1);
+      if (!/^[0-9][0-9a-f]*$/.test(hexStr)) return null;
+      const p = parseInt(hexStr, 16);
       return isNaN(p) ? null : p;
     }
     if (raw.endsWith('b')) {

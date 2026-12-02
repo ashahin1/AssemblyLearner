@@ -34,6 +34,18 @@ export class ControlInstructions {
         return f.OF === 1;
       case 'jno':
         return f.OF === 0;
+      case 'jp':
+      case 'jpe':
+        return f.PF === 1;
+      case 'jnp':
+      case 'jpo':
+        return f.PF === 0;
+
+      // CX / ECX zero checks
+      case 'jcxz':
+        return cpu.getRegister('cx') === 0;
+      case 'jecxz':
+        return cpu.getRegister('ecx') === 0;
 
       // Unsigned comparisons
       case 'ja':

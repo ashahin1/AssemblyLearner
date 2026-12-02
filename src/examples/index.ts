@@ -43,6 +43,34 @@ main ENDP
 END main
 `,
   },
+  {
+    id: 'ch3-location-counter',
+    title: 'Location Counter ($), ALIGN & TEXTEQU',
+    chapter: 3,
+    description: 'Uses $ - list to compute array length dynamically alongside TEXTEQU, ALIGN, and LABEL.',
+    code: `INCLUDE Irvine32.inc
+
+DOUBLE_VAL TEXTEQU <add eax, eax>
+
+.data
+    padByte BYTE 0FFh
+    ALIGN 4
+    lowWord LABEL WORD
+    list DWORD 10, 20, 30, 40
+    ListBytes = ($ - list)
+    ListCount = ListBytes / TYPE list
+
+.code
+main PROC
+    mov eax, ListCount      ; EAX = 4 elements via ($ - list) / TYPE list
+    DOUBLE_VAL              ; Macro expanded via TEXTEQU -> EAX = 8
+    movzx ebx, lowWord      ; Reads low 16 bits of list[0] via LABEL alias (10)
+    call DumpRegs
+    exit
+main ENDP
+END main
+`,
+  },
 
   // --- Chapter 4: Data Transfers, Addressing & Arithmetic ---
   {
@@ -179,6 +207,49 @@ SumThree ENDP
 END main
 `,
   },
+  {
+    id: 'ch5-irvine-strings',
+    title: 'Irvine32 String Helpers (Str_copy, Str_trim, Str_ucase)',
+    chapter: 5,
+    description: 'Copies, trims trailing characters, converts to uppercase, and compares two strings.',
+    code: `INCLUDE Irvine32.inc
+
+.data
+    sourceStr BYTE "coe224 assembly***", 0
+    destStr   BYTE 32 DUP(0)
+    targetStr BYTE "COE224 ASSEMBLY", 0
+    matchMsg  BYTE " -> Strings match (ZF=1)!", 0
+
+.code
+main PROC
+    mov esi, OFFSET sourceStr
+    mov edi, OFFSET destStr
+    call Str_copy
+
+    mov edx, OFFSET destStr
+    mov al, '*'
+    call Str_trim
+
+    mov edx, OFFSET destStr
+    call Str_ucase
+
+    mov edx, OFFSET destStr
+    call WriteString
+
+    mov esi, OFFSET destStr
+    mov edi, OFFSET targetStr
+    call Str_compare
+    jnz Done
+
+    mov edx, OFFSET matchMsg
+    call WriteString
+Done:
+    call Crlf
+    exit
+main ENDP
+END main
+`,
+  },
 
   // --- Chapter 6: Conditional Processing & Loops ---
   {
@@ -211,6 +282,61 @@ Done:
     mov larger, eax
     call WriteInt
     call Crlf
+    exit
+main ENDP
+END main
+`,
+  },
+  {
+    id: 'ch6-xor-cipher',
+    title: 'Symmetric XOR Cipher & LOOPE Scan',
+    chapter: 6,
+    description: 'Encrypts and restores text with XOR, guards loops with JECXZ, and scans with LOOPE.',
+    code: `INCLUDE Irvine32.inc
+
+.data
+    plainText BYTE "MASM X86", 0
+    KEY = 0A5h
+    encLabel  BYTE "Encrypted -> Decrypted: ", 0
+    scanData  BYTE 0, 0, 0, 77h, 0
+
+.code
+main PROC
+    ; Encrypt plainText in place using XOR
+    mov ecx, SIZEOF plainText - 1
+    jecxz SkipCipher
+    mov esi, OFFSET plainText
+EncryptLoop:
+    xor BYTE PTR [esi], KEY
+    inc esi
+    loop EncryptLoop
+
+    ; Decrypt plainText using the exact same XOR key
+    mov ecx, SIZEOF plainText - 1
+    mov esi, OFFSET plainText
+DecryptLoop:
+    xor BYTE PTR [esi], KEY
+    inc esi
+    loop DecryptLoop
+
+    mov edx, OFFSET encLabel
+    call WriteString
+    mov edx, OFFSET plainText
+    call WriteString
+    call Crlf
+
+    ; Scan scanData until first non-zero byte using LOOPE
+    mov esi, OFFSET scanData
+    dec esi
+    mov ecx, LENGTHOF scanData
+ScanNext:
+    inc esi
+    cmp BYTE PTR [esi], 0
+    loope ScanNext
+    movzx eax, BYTE PTR [esi]
+    call WriteHex
+    call Crlf
+SkipCipher:
     exit
 main ENDP
 END main
@@ -259,6 +385,37 @@ main PROC
     mov edx, 0      ; Clear high dividend
     mov ebx, 6
     div ebx         ; Quotient in EAX (33), Remainder in EDX (2)
+
+    call DumpRegs
+    exit
+main ENDP
+END main
+`,
+  },
+  {
+    id: 'ch7-extended-adc',
+    title: '64-Bit Extended Addition (ADC, RCL & SHLD)',
+    chapter: 7,
+    description: 'Demonstrates 64-bit carry propagation via ADC, carry rotation via STC/RCL, and double shifts via SHLD.',
+    code: `INCLUDE Irvine32.inc
+
+.code
+main PROC
+    ; 64-bit addition: (00000001:FFFFFFFFh) + (00000002:00000005h)
+    mov eax, 0FFFFFFFFh     ; Low 32 bits of operand A
+    mov edx, 1              ; High 32 bits of operand A
+    add eax, 5              ; Low sum = 4, sets CF = 1
+    adc edx, 2              ; High sum = 1 + 2 + CF(1) = 4
+
+    ; Rotate carry into bit 0 using STC + RCL
+    stc
+    mov bl, 10h
+    rcl bl, 1               ; BL = 21h
+
+    ; Double-precision shift (SHLD): pull high 16 bits of ECX into EBX
+    mov ebx, 12340000h
+    mov ecx, 0ABCD0000h
+    shld ebx, ecx, 16       ; EBX = 0000ABCDh, ECX unchanged
 
     call DumpRegs
     exit

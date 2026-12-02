@@ -22,6 +22,8 @@ export enum TokenType {
   SLASH = 'SLASH',
   LPAREN = 'LPAREN',
   RPAREN = 'RPAREN',
+  LANGLE = 'LANGLE',
+  RANGLE = 'RANGLE',
   EQUALS = 'EQUALS',
   COMMENT = 'COMMENT',
   NEWLINE = 'NEWLINE',
@@ -56,6 +58,9 @@ export interface SymbolEntry {
   value?: number;
   sourceLine: number;
   params?: string[];
+  constantKind?: 'equals' | 'equ' | 'textequ';
+  textTokens?: Token[];
+  isSigned?: boolean;
 }
 
 export type OperandKind = 'register' | 'immediate' | 'memory' | 'label';
@@ -70,6 +75,7 @@ export interface Operand {
   scale?: 1 | 2 | 4 | 8;
   displacement?: number;
   symbolRef?: string;
+  rawText?: string;
   ptrSize?: 1 | 2 | 4;
 }
 

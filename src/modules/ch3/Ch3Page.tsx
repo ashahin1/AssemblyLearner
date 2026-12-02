@@ -51,6 +51,25 @@ const ch3Questions: QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'Directives (like .data, DWORD, PROC, ENDP) are instructions for MASM itself during assembly time to structure memory and segments. Instructions (like MOV, ADD) are translated directly into binary opcodes executed by the CPU hardware.'
+  },
+  {
+    id: 'ch3-q5',
+    question: 'Given "list DWORD 10, 20, 30, 40" immediately followed by "ListCount = ($ - list) / 4", what value does ListCount evaluate to?',
+    options: ['4', '16', '1', '40'],
+    correctIndex: 0,
+    explanation: 'The location counter "$" marks the current byte offset right after list (16 bytes past list). Thus ($ - list) = 16, and dividing by 4 bytes/DWORD yields 4 elements.'
+  },
+  {
+    id: 'ch3-q6',
+    question: 'Which statement accurately compares symbolic constants defined with "=" versus "EQU" in MASM?',
+    options: [
+      'Numeric constants defined with "=" can be redefined later in the source file, whereas EQU constants cannot be redefined',
+      'EQU constants can only hold numeric values while "=" can hold arbitrary strings',
+      '"=" allocates 4 bytes in .data while EQU allocates 1 byte',
+      'Both "=" and EQU are forbidden inside the .data segment'
+    ],
+    correctIndex: 0,
+    explanation: 'MASM treats "=" as a redefinable numeric equate (e.g., COUNT = COUNT + 1), while EQU creates a permanent symbolic constant that triggers an error if redefined.'
   }
 ];
 
@@ -170,6 +189,9 @@ export const Ch3Page: React.FC = () => {
   const { t, tNodes } = useI18n();
   const [selectedSection, setSelectedSection] = useState<string>('data');
   const [testToken, setTestToken] = useState<string>('FFh');
+  const [locTypeSize, setLocTypeSize] = useState<1 | 2 | 4>(4);
+  const [locCount, setLocCount] = useState<number>(5);
+  const [dataKindTab, setDataKindTab] = useState<'data' | 'dataUninit'>('data');
 
   const validationResult = validateMasmToken(testToken);
   const effectiveReasonParams = validationResult.reservedKindKey
@@ -426,6 +448,122 @@ END main
           <p className="text-xs leading-relaxed text-slate-200 font-sans">
             {tNodes(validationResult.reasonKey, effectiveReasonParams)}
           </p>
+        </div>
+      </div>
+
+      {/* Widget 3: Location Counter ($), Symbolic Constants (=, EQU, TEXTEQU) & Build Pipeline (Ch 3.3–3.5) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
+            <Database size={18} />
+            <span>{t('chapters.ch3.w3Title')}</span>
+          </div>
+          <div dir="ltr" className="flex items-center gap-1.5 text-xs font-mono">
+            {([
+              { size: 1 as const, label: 'BYTE (1)' },
+              { size: 2 as const, label: 'WORD (2)' },
+              { size: 4 as const, label: 'DWORD (4)' },
+            ]).map((item) => (
+              <button
+                key={item.size}
+                onClick={() => setLocTypeSize(item.size)}
+                className={`px-2.5 py-1 rounded border transition ${
+                  locTypeSize === item.size
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-300 font-bold'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Interactive $ Counter */}
+          <div className="lg:col-span-6 bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 font-semibold">{t('chapters.ch3.locCountLabel')}</span>
+              <input
+                dir="ltr"
+                type="range"
+                min={1}
+                max={12}
+                value={locCount}
+                onChange={(e) => setLocCount(Number(e.target.value))}
+                className="w-32"
+              />
+            </div>
+
+            <div dir="ltr" className="p-3 rounded-lg bg-slate-900 border border-slate-800 font-mono text-[11px] text-slate-200 space-y-1 text-left">
+              <div>
+                list {locTypeSize === 1 ? 'BYTE' : locTypeSize === 2 ? 'WORD' : 'DWORD'} {locCount} DUP(0)
+              </div>
+              <div className="text-sky-300">ListBytes = ($ - list) ; = {locCount * locTypeSize} bytes</div>
+              <div className="text-emerald-300">ListCount = ($ - list) / {locTypeSize} ; = {locCount} elements</div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">$ - list</span>
+                <span dir="ltr" className="font-mono text-lg font-bold text-sky-400">{locCount * locTypeSize}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">($ - list) / TYPE</span>
+                <span dir="ltr" className="font-mono text-lg font-bold text-emerald-400">{locCount}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Symbolic Constants & .DATA vs .DATA? & Signed/Multi-word Types */}
+          <div className="lg:col-span-6 bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-amber-400">{t('chapters.ch3.constTitle')}</span>
+              <div dir="ltr" className="flex gap-1">
+                <button
+                  onClick={() => setDataKindTab('data')}
+                  className={`px-2 py-0.5 rounded font-mono border ${
+                    dataKindTab === 'data'
+                      ? 'bg-amber-500/20 border-amber-400 text-amber-300 font-bold'
+                      : 'bg-slate-900 border-slate-800 text-slate-400'
+                  }`}
+                >
+                  .DATA
+                </button>
+                <button
+                  onClick={() => setDataKindTab('dataUninit')}
+                  className={`px-2 py-0.5 rounded font-mono border ${
+                    dataKindTab === 'dataUninit'
+                      ? 'bg-amber-500/20 border-amber-400 text-amber-300 font-bold'
+                      : 'bg-slate-900 border-slate-800 text-slate-400'
+                  }`}
+                >
+                  .DATA?
+                </button>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              {dataKindTab === 'data' ? tNodes('chapters.ch3.dataSegDesc') : tNodes('chapters.ch3.dataUninitDesc')}
+            </p>
+
+            <div className="grid grid-cols-3 gap-2 font-mono text-[11px]" dir="ltr">
+              <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                <span className="text-sky-300 font-bold block">=</span>
+                <span className="text-slate-400 text-[10px] font-sans">{t('chapters.ch3.eqRule')}</span>
+              </div>
+              <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                <span className="text-rose-300 font-bold block">EQU</span>
+                <span className="text-slate-400 text-[10px] font-sans">{t('chapters.ch3.equRule')}</span>
+              </div>
+              <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                <span className="text-emerald-300 font-bold block">TEXTEQU</span>
+                <span className="text-slate-400 text-[10px] font-sans">{t('chapters.ch3.textequRule')}</span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch3.typesAndPipeline')}</p>
+          </div>
         </div>
       </div>
 

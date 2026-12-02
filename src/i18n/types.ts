@@ -37,7 +37,27 @@ export type TooltipOpcode =
   | 'shl'
   | 'shr'
   | 'mul'
-  | 'div';
+  | 'div'
+  | 'adc'
+  | 'sbb'
+  | 'rcl'
+  | 'rcr'
+  | 'shld'
+  | 'shrd'
+  | 'clc'
+  | 'stc'
+  | 'cmc'
+  | 'lahf'
+  | 'sahf'
+  | 'jcxz'
+  | 'jecxz'
+  | 'jp'
+  | 'jnp'
+  | 'cbw'
+  | 'cwd'
+  | 'cdq'
+  | 'loope'
+  | 'loopne';
 
 export interface TranslationSchema {
   documentTitle: string;

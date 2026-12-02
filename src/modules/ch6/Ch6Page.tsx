@@ -56,6 +56,30 @@ const ch6Questions: QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'CMP performs an implied SUB (destination - source). It evaluates and updates ZF, CF, SF, OF, and PF, but discards the difference without modifying either operand.'
+  },
+  {
+    id: 'ch6-q5',
+    question: 'Which two conditions must BOTH remain true for "LOOPE Target" to decrement ECX and keep jumping back to Target?',
+    options: [
+      'ECX != 0 after decrement AND Zero Flag ZF = 1',
+      'ECX != 0 AND Carry Flag CF = 1',
+      'ECX == 0 OR Zero Flag ZF = 0',
+      'Overflow Flag OF = 0 AND Sign Flag SF = 1'
+    ],
+    correctIndex: 0,
+    explanation: 'LOOPE (Loop While Equal / LOOPZ) decrements ECX by 1 and jumps only if ECX != 0 AND ZF = 1. Use LOOPNE/LOOPNZ to repeat while ZF = 0.'
+  },
+  {
+    id: 'ch6-q6',
+    question: 'Why does Kip Irvine recommend placing "JECXZ Done" immediately before entering a LOOP block?',
+    options: [
+      'If ECX starts at 0, LOOP decrements ECX first (0 -> FFFFFFFFh), causing ~4.29 billion unwanted iterations',
+      'JECXZ automatically initializes ECX with the array length',
+      'LOOP fails to assemble unless JECXZ appears above it',
+      'JECXZ sets the Zero Flag before CMP runs'
+    ],
+    correctIndex: 0,
+    explanation: 'Because LOOP decrements ECX before testing whether ECX == 0, entering a LOOP with ECX = 0 wraps it to FFFFFFFFh! JECXZ jumps past the loop cleanly when ECX is 0.'
   }
 ];
 
@@ -86,6 +110,15 @@ export const Ch6Page: React.FC = () => {
   const { t, tNodes } = useI18n();
   const [opA, setOpA] = useState<number>(10);
   const [opB, setOpB] = useState<number>(20);
+  const [loopMode, setLoopMode] = useState<'loope' | 'loopne'>('loope');
+  const [scanIdx, setScanIdx] = useState<number>(0);
+
+  const scanArr = [0, 0, 0, 0x77, 0];
+  const scanTarget = loopMode === 'loope' ? 0 : 0x77;
+  const maxScanIdx = scanArr.findIndex((v) => (loopMode === 'loope' ? v !== scanTarget : v === scanTarget));
+  const clampedScan = Math.min(scanIdx, maxScanIdx >= 0 ? maxScanIdx : scanArr.length - 1);
+  const scanZf = scanArr[clampedScan] === scanTarget ? 1 : 0;
+  const scanEcx = scanArr.length - clampedScan;
 
   // Widget 2: Bit-Masking Workbench State
   const [maskPreset, setMaskPreset] = useState<number>(0);
@@ -547,6 +580,113 @@ END main
               ? tNodes('chapters.ch6.fsmErrSign', { input: fsmInput })
               : tNodes('chapters.ch6.fsmErrEmpty', { input: fsmInput })}
           </p>
+        </div>
+      </div>
+
+      {/* Widget 4: LOOPE / LOOPNE + JECXZ Scanner & High-Level .IF/.WHILE Reference (Ch 6.4, 6.7) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <span className="text-sky-400 font-bold text-sm">{t('chapters.ch6.w4ScanTitle')}</span>
+            <div dir="ltr" className="flex gap-1.5 text-xs font-mono">
+              <button
+                onClick={() => { setLoopMode('loope'); setScanIdx(0); }}
+                className={`px-2.5 py-0.5 rounded border ${
+                  loopMode === 'loope'
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-300 font-bold'
+                    : 'bg-slate-950 border-slate-800 text-slate-400'
+                }`}
+              >
+                LOOPE (scan != 0)
+              </button>
+              <button
+                onClick={() => { setLoopMode('loopne'); setScanIdx(0); }}
+                className={`px-2.5 py-0.5 rounded border ${
+                  loopMode === 'loopne'
+                    ? 'bg-purple-500/20 border-purple-400 text-purple-300 font-bold'
+                    : 'bg-slate-950 border-slate-800 text-slate-400'
+                }`}
+              >
+                LOOPNE (find 77h)
+              </button>
+            </div>
+          </div>
+
+          <div dir="ltr" className="grid grid-cols-5 gap-2 font-mono text-center text-xs">
+            {scanArr.map((val, i) => (
+              <div
+                key={i}
+                className={`p-2 rounded border transition ${
+                  i === clampedScan
+                    ? 'bg-sky-500/20 border-sky-400 text-white font-bold'
+                    : i < clampedScan
+                    ? 'bg-slate-950/60 border-slate-800 text-slate-500'
+                    : 'bg-slate-950 border-slate-800 text-slate-300'
+                }`}
+              >
+                <div className="text-[10px] text-slate-500">[{i}]</div>
+                <div>{val === 0 ? '00h' : '77h'}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div dir="ltr" className="flex items-center gap-3 font-mono">
+              <span className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-purple-300">
+                ECX = {scanEcx}
+              </span>
+              <span className={`px-2 py-1 rounded border ${
+                scanZf ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300' : 'bg-rose-950/30 border-rose-500/40 text-rose-300'
+              }`}>
+                ZF = {scanZf}
+              </span>
+            </div>
+            <button
+              onClick={() =>
+                setScanIdx((idx) => (idx < (maxScanIdx >= 0 ? maxScanIdx : scanArr.length - 1) ? idx + 1 : 0))
+              }
+              className="px-3 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold"
+            >
+              {clampedScan < (maxScanIdx >= 0 ? maxScanIdx : scanArr.length - 1)
+                ? t('chapters.ch6.scanNextBtn')
+                : t('chapters.ch6.scanResetBtn')}
+            </button>
+          </div>
+
+          <p className="text-[11px] text-slate-400 leading-relaxed">{tNodes('chapters.ch6.w4ScanNote')}</p>
+        </div>
+
+        {/* Ch 6.7 High-Level Block Control-Flow Directives Reference */}
+        <div className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-3">
+          <div className="text-amber-400 font-bold text-sm border-b border-slate-800 pb-2">
+            {t('chapters.ch6.w4IfTitle')}
+          </div>
+          <p className="text-xs text-slate-300 leading-relaxed">{tNodes('chapters.ch6.w4IfDesc')}</p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+              <span className="text-amber-300 font-bold block">{t('chapters.ch6.w4DirectiveCol')}</span>
+              <pre dir="ltr" className="font-mono text-slate-300 leading-relaxed text-left">
+{`.IF eax > ebx
+    mov edx, 1
+.ELSE
+    mov edx, 0
+.ENDIF`}
+              </pre>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+              <span className="text-emerald-300 font-bold block">{t('chapters.ch6.w4LoweredCol')}</span>
+              <pre dir="ltr" className="font-mono text-slate-300 leading-relaxed text-left">
+{`    cmp eax, ebx
+    jbe @Else
+    mov edx, 1
+    jmp @EndIf
+@Else:
+    mov edx, 0
+@EndIf:`}
+              </pre>
+            </div>
+          </div>
         </div>
       </div>
 
